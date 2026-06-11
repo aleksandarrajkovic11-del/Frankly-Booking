@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frankly Executive — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+input,select,textarea,button{font-family:'Inter',sans-serif;-webkit-appearance:none}
+:root{--bg:#09090b;--s:#0f0f12;--s2:#141418;--s3:#1e1e24;--b:#1f1f26;--b2:#2a2a35;--gold:#e4b44a;--gs:#e4b44a20;--green:#3ecf6e;--grs:#3ecf6e18;--blue:#60a5fa;--bs:#60a5fa18;--red:#f87171;--rs:#f8717118;--t:#f4f4f5;--t2:#71717a;--t3:#3f3f46;--inp:#0f0f12;--ib:#27272a;--r:10px;--r2:6px;}
+[data-theme=light]{--bg:#fafafa;--s:#fff;--s2:#f4f4f5;--s3:#e4e4e7;--b:#e4e4e7;--b2:#d4d4d8;--gold:#92650a;--gs:#92650a12;--green:#16a34a;--grs:#16a34a10;--blue:#2563eb;--bs:#2563eb10;--red:#dc2626;--rs:#dc262610;--t:#09090b;--t2:#71717a;--t3:#a1a1aa;--inp:#fff;--ib:#e4e4e7;}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+.syne{font-family:'Syne',sans-serif}
+.header{background:var(--s);border-bottom:1px solid var(--b);padding:12px 20px;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:-.02em}
+.brand-sub{font-size:9px;color:var(--t2);text-transform:uppercase;letter-spacing:.14em;margin-bottom:2px}
+.header-right{display:flex;gap:8px;align-items:center}
+.nav{background:var(--s);border-bottom:1px solid var(--b);overflow-x:auto;scrollbar-width:none;position:sticky;top:57px;z-index:99}
+.nav::-webkit-scrollbar{display:none}
+.nav-inner{max-width:1400px;margin:0 auto;display:flex;padding:0 20px}
+.nav-btn{height:44px;padding:0 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s}
+.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:600}
+.page{max-width:1400px;margin:0 auto;padding:20px 20px 80px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:16px}
+.card-sm{background:var(--s);border:1px solid var(--b);border-radius:var(--r2);padding:12px}
+.card-hover:hover{background:var(--s2);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:none;border-radius:var(--r2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:36px;transition:all .15s}
+.btn-gold{background:var(--gold);color:#000}.btn-gold:hover{filter:brightness(1.08)}
+.btn-ghost{background:none;border:1px solid var(--b2);color:var(--t2)}.btn-ghost:hover{border-color:var(--gold);color:var(--gold);background:var(--gs)}
+.btn-green{background:none;border:1px solid var(--green);color:var(--green)}.btn-green:hover{background:var(--grs)}
+.btn-red{background:none;border:1px solid var(--rs);color:var(--red)}.btn-red:hover{background:var(--rs)}
+.btn-sm{padding:5px 10px;font-size:11px;min-height:28px}.btn-xs{padding:3px 8px;font-size:10px;min-height:24px}
+.inp{background:var(--inp);border:1px solid var(--ib);color:var(--t);padding:9px 12px;font-size:14px;border-radius:var(--r2);width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gs)}.inp::placeholder{color:var(--t3)}
+select.inp option{background:var(--s);color:var(--t)}
+.lbl{display:block;font-size:11px;font-weight:500;color:var(--t2);margin-bottom:4px}
+.field{margin-bottom:14px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-approved{background:var(--grs);color:var(--green)}
+.badge-pending{background:var(--bs);color:var(--blue)}
+.badge-rejected{background:var(--rs);color:var(--red)}
+.badge-suspended{background:#ff990020;color:#ff9900}
+.g2{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.spinner{width:24px;height:24px;border:2.5px solid var(--b2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--t);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:12px;font-weight:600;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.fade-in{animation:fi .2s ease}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Side panel */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.panel-overlay.open{opacity:1;pointer-events:all}
+.side-panel{position:fixed;top:0;right:0;width:420px;max-width:95vw;height:100vh;background:var(--s);border-left:1px solid var(--b);z-index:201;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);overflow-y:auto;padding:20px}
+.side-panel.open{transform:none}
+/* Globe */
+#globe-wrap{width:100%;height:480px;border-radius:var(--r);overflow:hidden;position:relative;border:1px solid var(--b)}
+/* Map */
+.map-wrap{background:#060b14;border-radius:var(--r);overflow:hidden;border:1px solid var(--b)}
+.country-g:hover path{fill-opacity:0.5!important}
+#mapbox-map{width:100%;height:480px;border-radius:var(--r);overflow:hidden;border:1px solid var(--b)}
+.mapboxgl-popup-content{background:var(--s);color:var(--text);border:1px solid var(--b);border-radius:8px;padding:12px;font-family:Inter,sans-serif;font-size:12px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.mapboxgl-popup-tip{border-top-color:var(--s)!important}
+.driver-marker{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);transition:transform .15s}
+.driver-marker:hover{transform:scale(1.15)}
+.map-svg{width:100%;height:auto;display:block}
+.country-path{transition:fill-opacity .15s}
+.country-path.has-drivers{cursor:pointer}
+.country-path.has-drivers:hover{fill-opacity:.5!important}
+/* KPI cards */
+.kpi-card{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:14px 16px;border-left:3px solid var(--gold)}
+.kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;line-height:1.1}
+.kpi-lbl{font-size:9px;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin-top:4px;font-weight:600}
+.kpi-sub{font-size:11px;color:var(--t2);margin-top:3px}
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{padding:8px 10px;font-size:10px;font-weight:600;color:var(--t2);text-align:left;border-bottom:1px solid var(--b);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--b);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--s2)}
+/* Auth */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+/* Responsive */
+@media(max-width:768px){
+  .page{padding:12px 12px 80px}
+  #globe-wrap{height:320px}
+  .side-panel{width:100%;max-width:100%}
+  [style*="grid-template-columns:1fr 280px"],[style*="grid-template-columns:minmax(0,1fr) 280px"]{grid-template-columns:1fr!important}
+  [style*="grid-template-columns:320px 1fr"],[style*="grid-template-columns:minmax(0,320px)"]{grid-template-columns:1fr!important}
+}
+.auth-box{width:100%;max-width:360px}
+/* Pricing */
+.price-result{background:var(--s2);border:1px solid var(--b);border-radius:var(--r);padding:16px;margin-top:12px}
+</style>
+</head>
+<body data-theme="dark">
+<div id="app"></div>
+<div class="panel-overlay" id="panel-overlay" onclick="closePanel()"></div>
+<div class="side-panel" id="side-panel"></div>
+<script>
+const SB_URL='https://wlslpskqshmtmmyncvje.supabase.co';
+const SB_KEY='sb_publishable_MJPzeRksslCmMHU-hpQblA_uBqQaQ6V';
+const GMAPS_KEY='';
+const MAPBOX_TOKEN='pk.eyJ1IjoiYWxla3M5OSIsImEiOiJjbXE5NzZ3Y3IwMDI0MnVyMXlqemZxNzBzIn0.i9wwEHnvcd30HQTxqwV1qQ';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+let S={user:null,adminRole:null,loading:true,tab:'network',drivers:[],bookings:[],admins:[],partners:[],theme:'dark'};
+const el=id=>document.getElementById(id);
+const showToast=msg=>{document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);};
+function setState(p){Object.assign(S,p);render();}
+
+// ── Country data ──
+const CC_NAMES={AF:'Afghanistan',AL:'Albania',DZ:'Algeria',AO:'Angola',AR:'Argentina',AU:'Australia',AT:'Austria',AZ:'Azerbaijan',BD:'Bangladesh',BE:'Belgium',BO:'Bolivia',BA:'Bosnia',BW:'Botswana',BR:'Brazil',BG:'Bulgaria',CA:'Canada',CL:'Chile',CN:'China',CO:'Colombia',CR:'Costa Rica',HR:'Croatia',CU:'Cuba',CY:'Cyprus',CZ:'Czech Republic',DK:'Denmark',DO:'Dominican Republic',EC:'Ecuador',EG:'Egypt',ET:'Ethiopia',FI:'Finland',FR:'France',GE:'Georgia',DE:'Germany',GH:'Ghana',GR:'Greece',HU:'Hungary',IN:'India',ID:'Indonesia',IR:'Iran',IQ:'Iraq',IE:'Ireland',IL:'Israel',IT:'Italy',JP:'Japan',JO:'Jordan',KZ:'Kazakhstan',KE:'Kenya',KR:'South Korea',KW:'Kuwait',LB:'Lebanon',LU:'Luxembourg',MY:'Malaysia',MX:'Mexico',MA:'Morocco',NL:'Netherlands',NZ:'New Zealand',NG:'Nigeria',NO:'Norway',OM:'Oman',PK:'Pakistan',PE:'Peru',PH:'Philippines',PL:'Poland',PT:'Portugal',QA:'Qatar',RO:'Romania',RU:'Russia',RW:'Rwanda',SA:'Saudi Arabia',SN:'Senegal',RS:'Serbia',SK:'Slovakia',SI:'Slovenia',ZA:'South Africa',ES:'Spain',LK:'Sri Lanka',SE:'Sweden',CH:'Switzerland',TH:'Thailand',TN:'Tunisia',TR:'Turkey',UG:'Uganda',UA:'Ukraine',AE:'United Arab Emirates',GB:'United Kingdom',US:'United States',UY:'Uruguay',VE:'Venezuela',VN:'Vietnam',ZM:'Zambia',ZW:'Zimbabwe',EE:'Estonia',LV:'Latvia',LT:'Lithuania',BY:'Belarus',MD:'Moldova',MK:'North Macedonia',ME:'Montenegro',MN:'Mongolia',NP:'Nepal',IS:'Iceland',MT:'Malta',BH:'Bahrain',YE:'Yemen',SY:'Syria',LY:'Libya',SD:'Sudan',TZ:'Tanzania',MZ:'Mozambique',CI:'Ivory Coast',CM:'Cameroon',NA:'Namibia',SS:'South Sudan',BI:'Burundi',SO:'Somalia',KH:'Cambodia',MM:'Myanmar',SG:'Singapore',HK:'Hong Kong',TW:'Taiwan',TT:'Trinidad & Tobago',JM:'Jamaica',HT:'Haiti',GY:'Guyana',BZ:'Belize',NI:'Nicaragua',SV:'El Salvador',PA:'Panama',PY:'Paraguay',UZ:'Uzbekistan',TM:'Turkmenistan',TJ:'Tajikistan',KG:'Kyrgyzstan',AM:'Armenia',PG:'Papua New Guinea',FJ:'Fiji'};
+const CC_COORDS={CH:[46.8,8.2],DE:[51.2,10.4],FR:[46.2,2.2],IT:[41.9,12.5],AT:[47.5,14.5],GB:[55.4,-3.4],ES:[40.4,-3.7],PT:[39.4,-8.2],NL:[52.3,5.3],BE:[50.5,4.5],LU:[49.8,6.1],IE:[53.1,-8.2],PL:[51.9,19.1],SE:[60.1,18.6],NO:[60.5,8.5],DK:[56.3,9.5],FI:[61.9,25.7],GR:[39.1,21.8],CZ:[49.8,15.5],HU:[47.2,19.5],HR:[45.1,15.2],RS:[44.0,21.0],SI:[46.1,14.9],RO:[45.9,24.9],BG:[42.7,25.5],UA:[48.4,31.2],SK:[48.7,19.7],LT:[55.2,23.9],LV:[56.9,24.6],EE:[58.6,25.0],BY:[53.7,27.9],MD:[47.0,28.4],AL:[41.2,20.2],MK:[41.6,21.7],BA:[44.2,17.9],ME:[42.7,19.4],IS:[64.9,-18.5],MT:[35.9,14.4],CY:[35.1,33.4],AE:[23.4,53.8],SA:[23.9,45.1],QA:[25.4,51.2],KW:[29.3,47.5],BH:[26.0,50.6],OM:[21.5,55.9],YE:[15.6,48.5],IQ:[33.2,43.7],IR:[32.4,53.7],SY:[34.8,38.9],LB:[33.9,35.9],IL:[31.0,34.9],JO:[30.6,36.2],TR:[38.9,35.2],KZ:[48.0,66.9],US:[37.1,-95.7],CA:[56.1,-106.3],MX:[23.6,-102.6],BR:[-14.2,-51.9],AR:[-38.4,-63.6],CO:[4.6,-74.3],PE:[-9.2,-75.0],CL:[-35.7,-71.5],VE:[6.4,-66.6],EC:[-1.8,-78.2],BO:[-16.3,-63.6],PY:[-23.4,-58.4],UY:[-32.5,-55.8],JP:[36.2,138.3],CN:[35.9,104.2],IN:[20.6,78.9],KR:[36.6,127.9],TH:[15.9,100.9],VN:[14.1,108.3],MY:[3.8,109.7],SG:[1.4,103.8],ID:[-0.8,113.9],PH:[12.9,121.8],AU:[-25.3,133.8],NZ:[-40.9,174.9],BD:[23.7,90.4],LK:[7.9,80.8],NP:[28.4,84.1],MM:[17.1,96.1],KH:[12.6,104.9],TW:[23.7,120.9],HK:[22.4,114.1],MN:[46.9,103.8],ZA:[-30.6,22.9],NG:[9.1,8.7],EG:[26.8,30.8],MA:[31.8,-7.1],KE:[-0.0,37.9],ET:[9.1,40.5],GH:[7.9,-1.0],TZ:[-6.4,34.9],UG:[1.4,32.3],RW:[-1.9,29.9],SN:[14.5,-14.5],CI:[7.5,-5.5],CM:[3.8,11.5],TN:[34.0,9.0],DZ:[28.0,2.6],LY:[26.3,17.2],SD:[12.9,30.2],SO:[5.2,46.2],AO:[-11.2,17.9],MZ:[-18.7,35.5],ZW:[-20.0,30.0],ZM:[-13.1,27.8],NA:[-22.0,17.1],BW:[-22.3,24.7],RU:[61.5,105.3],UZ:[41.4,64.6],TJ:[38.9,71.3],KG:[41.2,74.8],TM:[38.9,59.6],AM:[40.1,44.5],GE:[42.3,43.4],AZ:[40.1,47.6],PK:[30.4,69.3]};
+const PAL=['e4b44a','3ecf6e','60a5fa','a78bfa','fb923c','f472b6','34d399','22d3ee','fbbf24','c084fc'];
+const N2I={"004":"AF","008":"AL","012":"DZ","024":"AO","032":"AR","036":"AU","040":"AT","031":"AZ","050":"BD","056":"BE","068":"BO","076":"BR","100":"BG","124":"CA","152":"CL","156":"CN","170":"CO","191":"HR","203":"CZ","208":"DK","818":"EG","246":"FI","250":"FR","276":"DE","288":"GH","300":"GR","348":"HU","356":"IN","360":"ID","372":"IE","376":"IL","380":"IT","392":"JP","398":"KZ","404":"KE","410":"KR","414":"KW","484":"MX","504":"MA","458":"MY","528":"NL","554":"NZ","566":"NG","578":"NO","586":"PK","604":"PE","608":"PH","616":"PL","620":"PT","634":"QA","642":"RO","643":"RU","682":"SA","703":"SK","705":"SI","710":"ZA","724":"ES","752":"SE","756":"CH","764":"TH","788":"TN","792":"TR","804":"UA","784":"AE","826":"GB","840":"US","858":"UY","704":"VN","716":"ZW","688":"RS","192":"CU","214":"DO","218":"EC","231":"ET","268":"GE","422":"LB","686":"SN","800":"UG","862":"VE","894":"ZM","144":"LK","188":"CR","442":"LU","646":"RW","231":"ET","512":"OM","368":"IQ","364":"IR","376":"IL","400":"JO","422":"LB","760":"SY","887":"YE","031":"AZ","051":"AM","268":"GE","860":"UZ","762":"TJ","417":"KG","795":"TM","116":"KH","104":"MM","764":"TH","050":"BD","524":"NP","036":"AU","554":"NZ","702":"SG","344":"HK","158":"TW","496":"MN","024":"AO","508":"MZ","716":"ZW","894":"ZM","516":"NA","072":"BW","706":"SO","024":"AO","120":"CM","140":"CF","148":"TD","288":"GH","430":"LR","694":"SL","324":"GN","466":"ML","478":"MR","854":"BF","562":"NE","204":"BJ","768":"TG","032":"AR","152":"CL","600":"PY","858":"UY","084":"BZ","340":"HN","222":"SV","558":"NI","591":"PA","760":"SY","383":"RS"};
+
+// ── Data ──
+async function loadAll(){
+  try{
+    const[drv,bks,adm,pts]=await Promise.all([
+      sb.from('driver_profiles').select('*,driver_vehicles(*)').order('applied_at',{ascending:false}),
+      sb.from('bookings').select('*').order('date',{ascending:false}).limit(300),
+      sb.from('admin_roles').select('*'),
+      sb.from('partners').select('*').order('name'),
+    ]);
+    S.drivers=drv.data||[];S.bookings=bks.data||[];S.admins=adm.data||[];S.partners=pts.data||[];
+    S.pendingCount=S.drivers.filter(d=>d.status==='pending').length;
+  }catch(e){console.error(e);}
+}
+async function checkAdmin(){
+  try{
+    const res=await sb.from('admin_roles').select('*');
+    console.log('admin_roles all rows:',res.data,res.error);
+    if(res.data&&res.data.length>0){
+      const mine=res.data.find(r=>r.user_id===S.user.id);
+      console.log('my row:',mine,'my uid:',S.user.id);
+      return mine||null;
+    }
+    return null;
+  }catch(e){console.error('checkAdmin exception:',e);return null;}
+}
+
+// ── Render ──
+function render(){
+  const app=el('app');if(!app)return;
+  if(!S.user){app.innerHTML=renderAuth();bindAuth();return;}
+  if(S.loading){app.innerHTML='<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);gap:12px"><div class="spinner"></div><div style="font-size:12px;color:var(--t2)">Loading…</div><button onclick="S.loading=false;render()" style="display:none;margin-top:8px;padding:7px 16px;background:none;border:1px solid var(--gold);color:var(--gold);border-radius:6px;cursor:pointer;font-size:12px" id="retry-btn">Retry</button></div>';setTimeout(()=>{const b=el('retry-btn');if(b)b.style.display='block';},6000);return;}
+  if(!S.adminRole){app.innerHTML=renderDenied();return;}
+  const tabs=[['network','🌐 Network'],['drivers','Drivers'+(S.pendingCount?` (${S.pendingCount})`:'')],['bookings','Bookings'],['pricing','Partners & Pricing'],['team','Admin Team']];
+  app.innerHTML=`
+  <div class="header"><div class="header-inner">
+    <div><div class="brand-sub">Frankly Executive</div><div class="brand">Admin Portal</div></div>
+    <div class="header-right">
+      <span style="font-size:11px;color:var(--t2)">${S.adminRole.email}</span>
+      <span class="badge badge-${S.adminRole.role==='superadmin'?'approved':'pending'}">${S.adminRole.role}</span>
+      <button class="btn btn-ghost btn-sm" id="theme-btn">${S.theme==='dark'?'☀':'☾'}</button>
+      <button class="btn btn-ghost btn-sm" id="signout-btn">Sign Out</button>
+    </div>
+  </div></div>
+  <div class="nav"><div class="nav-inner">${tabs.map(([k,l])=>`<button class="nav-btn${S.tab===k?' active':''}" data-tab="${k}">${l}</button>`).join('')}</div></div>
+  <div class="page fade-in">
+    ${S.tab==='network'?renderNetwork():''}
+    ${S.tab==='drivers'?renderDrivers():''}
+    ${S.tab==='bookings'?renderBookings():''}
+    ${S.tab==='pricing'?renderPricing():''}
+    ${S.tab==='team'?renderTeam():''}
+  </div>`;
+  bindAll();
+  if(S.tab==='network') setTimeout(()=>{const v=window._netView||'globe';if(v==='globe')initGlobe();else buildMap(window._netContinent||'World');},80);
+}
+
+// ── Network page ──
+function renderNetwork(){
+  const approved=S.drivers.filter(d=>d.status==='approved');
+  const driverCCs=[...new Set(approved.map(d=>d.company_country_code).filter(Boolean).map(c=>c.toUpperCase()))];
+  const view=window._netView||'globe';
+  const cont=window._netContinent||'World';
+  const ccColors={};driverCCs.forEach((cc,i)=>ccColors[cc]=PAL[i%PAL.length]);
+
+  const tabs=[['globe','🌐 Globe'],['Europe','🗺 Europe'],['Americas','🗺 Americas'],['Middle East','🗺 Middle East'],['Asia Pacific','🗺 Asia Pacific'],['Africa','🗺 Africa']];
+
+  return `
+  <div class="g2" style="margin-bottom:18px">
+    <div class="kpi-card"><div class="kpi-val" style="color:var(--gold)">${approved.length}</div><div class="kpi-lbl">Active Drivers</div><div class="kpi-sub">${driverCCs.length} countries</div></div>
+    <div class="kpi-card" style="border-left-color:var(--blue)"><div class="kpi-val" style="color:var(--blue)">${S.drivers.filter(d=>d.status==='pending').length}</div><div class="kpi-lbl">Pending Approval</div></div>
+    <div class="kpi-card" style="border-left-color:var(--green)"><div class="kpi-val" style="color:var(--green)">${S.bookings.length}</div><div class="kpi-lbl">Total Bookings</div></div>
+    <div class="kpi-card" style="border-left-color:var(--red)"><div class="kpi-val" style="color:var(--red)">${S.bookings.filter(b=>b.dispatch_status==='accepted').length}</div><div class="kpi-lbl">Active Dispatches</div></div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+    ${tabs.map(([k,l])=>{
+      const active=k==='globe'?(view==='globe'):(view==='map'&&cont===k);
+      return`<button onclick="window._netView='${k==='globe'?'globe':'map'}';window._netContinent='${k==='globe'?'World':k}';render()" style="padding:5px 14px;border-radius:20px;border:1px solid ${active?'var(--gold)':'var(--b2)'};background:${active?'var(--gs)':'transparent'};color:${active?'var(--gold)':'var(--t2)'};font-size:11px;font-weight:600;cursor:pointer;transition:all .15s">${l}</button>`;
+    }).join('')}
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;flex-wrap:wrap">
+    <div>
+      ${view==='globe'?`
+      <div id="globe-wrap">
+        <canvas id="globe-canvas"></canvas>
+        <div id="globe-legend" style="position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:5px;z-index:10;max-width:150px"></div>
+        <div style="position:absolute;bottom:12px;left:14px;font-size:10px;color:rgba(255,255,255,.35)">Drag to rotate · Click country to explore</div>
+      </div>`:`
+      <div class="map-wrap">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center">
+          <div class="syne" style="font-size:15px;font-weight:700">${cont}</div>
+          <div style="font-size:11px;color:var(--t2)">${driverCCs.filter(cc=>inContinent(cc,cont)).length} active · click country to explore</div>
+        </div>
+        <div id="map-container">
+          <div class="spinner"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px;border-top:1px solid #0d1e2e">
+          ${driverCCs.filter(cc=>inContinent(cc,cont)).map((cc,i)=>`
+          <div onclick="openCountryPanel('${cc}')" style="display:inline-flex;cursor:pointer;align-items:center;gap:5px;padding:3px 10px;background:#${PAL[driverCCs.indexOf(cc)%PAL.length]}18;border:1px solid #${PAL[driverCCs.indexOf(cc)%PAL.length]}44;border-radius:20px;cursor:pointer">
+            <div style="width:6px;height:6px;border-radius:50%;background:#${PAL[driverCCs.indexOf(cc)%PAL.length]}"></div>
+            <span style="font-size:10px;font-weight:700;color:#${PAL[driverCCs.indexOf(cc)%PAL.length]}">${CC_NAMES[cc]||cc}</span>
+          </div>`).join('')}
+          ${driverCCs.filter(cc=>inContinent(cc,cont)).length===0?'<span style="font-size:11px;color:var(--t3);font-style:italic">No active drivers in this region yet</span>':''}
+        </div>
+      </div>`}
+    </div>
+
+    <!-- Right: country list -->
+    <div>
+      <div class="syne" style="font-size:14px;font-weight:700;margin-bottom:12px">${view==='globe'?'All Countries':'${cont}'} · ${view==='globe'?driverCCs.length:driverCCs.filter(cc=>inContinent(cc,cont)).length} active</div>
+      ${(view==='globe'?driverCCs:driverCCs.filter(cc=>inContinent(cc,cont))).map((cc,i)=>{
+        const drs=approved.filter(d=>d.company_country_code?.toUpperCase()===cc);
+        const hex=PAL[i%PAL.length];
+        return`<div class="card-sm card-hover" onclick="openCountryPanel('${cc}')" style="margin-bottom:8px;border-left:3px solid #${hex}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-size:13px;font-weight:700">${CC_NAMES[cc]||cc}</div>
+            <div style="font-size:10px;color:var(--t2);margin-top:2px">${drs.map(d=>d.company_city).filter(Boolean).slice(0,2).join(', ')||drs[0]?.company_name||''}</div></div>
+            <div class="syne" style="font-size:20px;font-weight:800;color:#${hex}">${drs.length}</div>
+          </div>
+        </div>`;
+      }).join('')}
+      ${(view==='globe'?driverCCs:driverCCs.filter(cc=>inContinent(cc,cont))).length===0?'<div style="color:var(--t2);font-size:12px;padding:20px 0;text-align:center">No approved drivers yet</div>':''}
+    </div>
+  </div>`;
+}
+
+function inContinent(cc,cont){
+  const map={Europe:['CH','DE','FR','IT','AT','GB','ES','PT','NL','BE','LU','PL','SE','NO','DK','FI','GR','CZ','HU','HR','RS','SI','RO','BG','UA','SK','LT','LV','EE','IE','IS','MK','AL','BA','ME','MD','BY','MT','CY'],Americas:['US','CA','MX','BR','AR','CO','PE','CL','VE','EC','BO','PY','UY','CR','GT','HN','SV','NI','PA','CU','DO','HT','JM','TT','GY','BZ'],'Middle East':['AE','SA','QA','KW','BH','OM','JO','LB','IL','TR','IR','IQ','SY','YE','GE','AM','AZ'],'Asia Pacific':['JP','SG','AU','CN','IN','KR','TH','VN','MY','ID','PH','NZ','HK','TW','PK','BD','LK','NP','MM','KH','MN'],'Africa':['ZA','NG','EG','MA','KE','ET','GH','TZ','UG','RW','SN','CI','CM','TN','DZ','LY','SD','SO','AO','MZ','ZW','ZM','NA','BW']};
+  if(cont==='World')return true;
+  return(map[cont]||[]).includes(cc);
+}
+
+// ── GLOBE ──
+
+function initGlobe(){
+  const wrap=el('globe-wrap');const cv=el('globe-canvas');
+  if(!wrap||!cv||!window.THREE)return;
+  if(gRenderer){try{gRenderer.dispose();}catch(e){}}
+  cancelAnimationFrame(gAnimId);
+  if(window._gCleanup)window._gCleanup();
+
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  if(!W||!H){setTimeout(initGlobe,100);return;}
+
+  gScene=new THREE.Scene();gScene.background=new THREE.Color(0x020408);
+  gCamera=new THREE.PerspectiveCamera(42,W/H,.1,1000);gCamera.position.z=2.4;
+  gRenderer=new THREE.WebGLRenderer({antialias:true,canvas:cv});
+  gRenderer.setSize(W,H);gRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  gGroup=new THREE.Group();gScene.add(gGroup);
+
+  // Lights
+  gScene.add(new THREE.AmbientLight(0xffffff,.85));
+  const sun=new THREE.DirectionalLight(0xfff8f0,.4);sun.position.set(3,1,3);gScene.add(sun);
+
+  // Stars
+  const sv=[];for(let i=0;i<1800;i++){const r=60+Math.random()*50,t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1);sv.push(r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t));}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
+  gScene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.18,transparent:true,opacity:.6})));
+
+  // Earth - try Blue Marble then fallback
+  const geo=new THREE.SphereGeometry(1,64,64);
+  function tryTex(urls,i){
+    if(i>=urls.length){gGroup.add(new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:0x0d2040,emissive:0x020810,shininess:12})));loadBorders();return;}
+    new THREE.TextureLoader().load(urls[i],tex=>{
+      gGroup.add(new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:tex,specular:new THREE.Color(0x111111),shininess:8})));
+      loadBorders();
+    },undefined,()=>tryTex(urls,i+1));
+  }
+  tryTex([
+    'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg',
+    'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
+    'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg'
+  ],0);
+
+  // Atmosphere
+  gScene.add(new THREE.Mesh(new THREE.SphereGeometry(1.025,64,64),new THREE.MeshBasicMaterial({color:0x2244aa,transparent:true,opacity:.05,side:THREE.BackSide})));
+
+  // Controls
+  let sx=0,sy=0;
+  const xy=e=>e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};
+  const dn=e=>{gDragging=true;gAutoRot=false;const p=xy(e);gPrev=p;sx=p.x;sy=p.y;};
+  const mv=e=>{if(!gDragging)return;const p=xy(e);gGroup.rotation.y+=(p.x-gPrev.x)*.005;gGroup.rotation.x=Math.max(-1.2,Math.min(1.2,gGroup.rotation.x+(p.y-gPrev.y)*.003));gPrev=p;};
+  const up=e=>{
+    const p=e.changedTouches?{x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY}:{x:e.clientX,y:e.clientY};
+    const moved=Math.abs(p.x-sx)>5||Math.abs(p.y-sy)>5;
+    gDragging=false;setTimeout(()=>gAutoRot=true,2500);
+    if(!moved)globeClick(p,wrap);
+  };
+  const rz=()=>{if(!gRenderer||!wrap)return;gCamera.aspect=wrap.clientWidth/wrap.clientHeight;gCamera.updateProjectionMatrix();gRenderer.setSize(wrap.clientWidth,wrap.clientHeight);};
+  cv.addEventListener('mousedown',dn);cv.addEventListener('touchstart',dn,{passive:true});
+  window.addEventListener('mousemove',mv);window.addEventListener('touchmove',mv,{passive:true});
+  window.addEventListener('mouseup',up);window.addEventListener('touchend',up);
+  window.addEventListener('resize',rz);
+  window._gCleanup=()=>{cv.removeEventListener('mousedown',dn);cv.removeEventListener('touchstart',dn);window.removeEventListener('mousemove',mv);window.removeEventListener('touchmove',mv);window.removeEventListener('mouseup',up);window.removeEventListener('touchend',up);window.removeEventListener('resize',rz);};
+  (function loop(){gAnimId=requestAnimationFrame(loop);if(gAutoRot&&!gDragging)gGroup.rotation.y+=.0012;gRenderer.render(gScene,gCamera);})();
+}
+
+// ll2v kept for reference
+function ll2v(lat,lng,r=1){
+  const phi=(90-lat)*Math.PI/180,theta=(lng+180)*Math.PI/180;
+  return new THREE.Vector3(-(r*Math.sin(phi)*Math.cos(theta)),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta));
+}
+
+function globeClick(pt,wrap){
+  if(!gCamera||!gGroup)return;
+  const rect=wrap.getBoundingClientRect();
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((pt.x-rect.left)/rect.width)*2-1,-((pt.y-rect.top)/rect.height)*2+1),gCamera);
+  const hit=new THREE.Vector3();
+  if(!ray.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(),1),hit))return;
+  // Undo globe rotation
+  const local=hit.clone().applyQuaternion(gGroup.quaternion.clone().invert());
+  // Inverse of ll2v:
+  // y = cos(phi) => phi = acos(y) => lat = 90 - phi*180/PI
+  // lat: y=cos(phi), phi=(90-lat)*PI/180 => lat=90-acos(y)*180/PI
+  const lat=90-Math.acos(Math.max(-1,Math.min(1,local.y)))*180/Math.PI;
+  // lng: x=-(sinPhi*cos(theta)), z=sinPhi*sin(theta) => theta=atan2(z,-x)
+  // lng = atan2(z,-x)*180/PI - 180
+  const lng=Math.atan2(local.z,-local.x)*180/Math.PI-180;
+  // Find nearest country
+  let best=null,bd=Infinity;
+  Object.entries(CC_COORDS).forEach(([cc,[clat,clng]])=>{
+    const d=Math.sqrt((lat-clat)**2+(lng-clng)**2);
+    if(d<bd){bd=d;best=cc;}
+  });
+  if(best)openCountryPanel(best);
+}
+
+function loadBorders(){
+  const approved=S.drivers.filter(d=>d.status==='approved');
+  const driverCCs={};approved.forEach(d=>{const cc=(d.company_country_code||'').toUpperCase();if(cc){if(!driverCCs[cc])driverCCs[cc]=0;driverCCs[cc]++;}});
+  const ccColors={};Object.keys(driverCCs).forEach((cc,i)=>ccColors[cc]=parseInt(PAL[i%PAL.length],16));
+
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+  .then(r=>r.json()).then(topo=>{
+    const sc=topo.transform.scale,tr=topo.transform.translate,arcs=topo.arcs;
+    const ga=idx=>{const rev=idx<0,arc=arcs[rev?~idx:idx];let x=0,y=0;const p=arc.map(([dx,dy])=>{x+=dx;y+=dy;return[x*sc[0]+tr[0],y*sc[1]+tr[1]];});return rev?[...p].reverse():p;};
+    topo.objects.countries.geometries.forEach(geom=>{
+      let iso=N2I[String(geom.id).padStart(3,'0')]||N2I[String(geom.id)]||'';
+      if(String(geom.id)==='383')iso='RS'; // Kosovo = Serbia
+      const isD=!!ccColors[iso];
+      const col=isD?ccColors[iso]:0x3a6a8a;
+      const op=isD?1.0:.7;
+      const draw=ring=>{
+        const pts=[];ring.forEach(i=>pts.push(...ga(i)));if(pts.length<2)return;
+        const verts=pts.map(([lng,lat])=>ll2v(lat,lng,1.003));
+        const g=new THREE.BufferGeometry().setFromPoints(verts);
+        gGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:op<1,opacity:op})));
+      };
+      try{if(geom.type==='Polygon')geom.arcs.forEach(draw);else if(geom.type==='MultiPolygon')geom.arcs.forEach(p=>p.forEach(draw));}catch(e){}
+    });
+    // Pins
+    Object.entries(ccColors).forEach(([cc,color])=>{
+      const coord=CC_COORDS[cc];if(!coord)return;
+      const[lat,lng]=coord;const cnt=driverCCs[cc]||1;
+      const r=.018+Math.min(cnt*.006,.04);
+      const pos=ll2v(lat,lng,1.062);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(r,16,16),new THREE.MeshBasicMaterial({color}));
+      head.position.copy(pos);head.userData={cc};gGroup.add(head);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(r+.006,r+.015,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45,side:THREE.DoubleSide}));
+      ring.position.copy(ll2v(lat,lng,1.063));ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),ll2v(lat,lng).normalize());gGroup.add(ring);
+      gGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([ll2v(lat,lng,1.003),ll2v(lat,lng,1.057)]),new THREE.LineBasicMaterial({color,transparent:true,opacity:.6})));
+    });
+    // Legend
+    const leg=el('globe-legend');
+    if(leg)leg.innerHTML=Object.entries(ccColors).slice(0,8).map(([cc,col])=>{
+      const h=col.toString(16).padStart(6,'0');
+      return`<div onclick="openCountryPanel('${cc}')" style="display:flex;cursor:pointer;align-items:center;gap:6px;background:rgba(4,6,10,.8);padding:4px 10px;border-radius:20px;border:1px solid #${h}55;cursor:pointer;backdrop-filter:blur(8px)"><div style="width:7px;height:7px;border-radius:50%;background:#${h};box-shadow:0 0 4px #${h}"></div><span style="font-size:10px;font-weight:700;color:#fff">${CC_NAMES[cc]||cc}</span><span style="font-size:10px;color:#${h};font-weight:800">${driverCCs[cc]}</span></div>`;
+    }).join('');
+  }).catch(()=>{}); // Pins will show even without borders
+}
+
+// ── Flat Map ──
+// ── Mapbox Globe ──
+let _mbMap=null, _mbMarkers=[], _mbGlobe=null, _mbGlobeMarkers=[];
+
+const CONTINENT_VIEWS={
+  'World':        {center:[20,20],   zoom:1.2},
+  'Europe':       {center:[15,52],   zoom:3.5},
+  'Americas':     {center:[-80,15],  zoom:2.2},
+  'Middle East':  {center:[45,28],   zoom:4.0},
+  'Asia Pacific': {center:[115,15],  zoom:2.5},
+  'Africa':       {center:[20,5],    zoom:2.8},
+};
+
+function initGlobe(){
+  const wrap=el('globe-wrap');
+  const container=el('mapbox-globe');
+  if(!container||!window.mapboxgl)return;
+  if(_mbGlobe){_mbGlobeMarkers.forEach(m=>m.remove());_mbGlobeMarkers=[];_mbGlobe.remove();_mbGlobe=null;}
+
+  const approved=S.drivers.filter(d=>d.status==='approved');
+  const byCC={};
+  approved.forEach(d=>{const cc=(d.company_country_code||'').toUpperCase();if(cc){if(!byCC[cc])byCC[cc]=[];byCC[cc].push(d);}});
+  const ccH={};Object.keys(byCC).forEach((cc,i)=>ccH[cc]=PAL[i%PAL.length]);
+
+  mapboxgl.accessToken=MAPBOX_TOKEN;
+  _mbGlobe=new mapboxgl.Map({
+    container:'mapbox-globe',
+    style:'mapbox://styles/mapbox/satellite-streets-v12',
+    projection:'globe',
+    center:[20,30],
+    zoom:1.5,
+  });
+
+  _mbGlobe.addControl(new mapboxgl.NavigationControl({showCompass:true}),'top-right');
+
+  // Atmosphere
+  _mbGlobe.on('style.load',()=>{
+    _mbGlobe.setFog({
+      color:'rgb(2,4,8)',
+      'high-color':'rgb(10,20,50)',
+      'horizon-blend':0.05,
+      'space-color':'rgb(2,4,8)',
+      'star-intensity':0.8
+    });
+
+    const driverCCList=Object.keys(byCC);
+
+    if(driverCCList.length>0){
+      _mbGlobe.addSource('countries',{type:'vector',url:'mapbox://mapbox.country-boundaries-v1'});
+
+      // Highlighted driver country fills
+      _mbGlobe.addLayer({
+        id:'driver-fills',
+        type:'fill',
+        source:'countries',
+        'source-layer':'country_boundaries',
+        filter:['in','iso_3166_1',...driverCCList],
+        paint:{
+          'fill-color':['match',['get','iso_3166_1'],
+            ...driverCCList.flatMap(cc=>['#'+ccH[cc]]),
+            '#e4b44a'],
+          'fill-opacity':0.3,
+        }
+      });
+
+      _mbGlobe.addLayer({
+        id:'driver-borders',
+        type:'line',
+        source:'countries',
+        'source-layer':'country_boundaries',
+        filter:['in','iso_3166_1',...driverCCList],
+        paint:{
+          'line-color':['match',['get','iso_3166_1'],
+            ...driverCCList.flatMap(cc=>['#'+ccH[cc]]),
+            '#e4b44a'],
+          'line-width':2,
+          'line-opacity':0.9,
+        }
+      });
+
+      // Click handler
+      _mbGlobe.on('click','driver-fills',e=>{
+        const cc=e.features?.[0]?.properties?.iso_3166_1;
+        if(cc)openCountryPanel(cc.toUpperCase());
+      });
+      _mbGlobe.on('mouseenter','driver-fills',()=>_mbGlobe.getCanvas().style.cursor='pointer');
+      _mbGlobe.on('mouseleave','driver-fills',()=>_mbGlobe.getCanvas().style.cursor='');
+    }
+
+    // General click to find country
+    _mbGlobe.on('click',e=>{
+      const features=_mbGlobe.queryRenderedFeatures(e.point,{layers:['driver-fills']});
+      if(features.length){
+        const cc=features[0].properties?.iso_3166_1;
+        if(cc)openCountryPanel(cc.toUpperCase());
+      }
+    });
+
+    // Add driver markers
+    Object.entries(byCC).forEach(([cc,drivers])=>{
+      const coord=CC_COORDS[cc];if(!coord)return;
+      const[lat,lng]=coord;
+      const hex=ccH[cc]||'e4b44a';
+      const cnt=drivers.length;
+      const el2=document.createElement('div');
+      el2.className='driver-marker';
+      el2.style.cssText='width:36px;height:36px;border-radius:50%;background:#'+hex+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;cursor:pointer;box-shadow:0 0 12px #'+hex+'88;border:2px solid rgba(255,255,255,.4)';
+      el2.textContent=cnt>1?cnt:'●';
+      el2.onclick=e=>{e.stopPropagation();openCountryPanel(cc);};
+      const marker=new mapboxgl.Marker({element:el2,anchor:'center'}).setLngLat([lng,lat]).addTo(_mbGlobe);
+      _mbGlobeMarkers.push(marker);
+    });
+
+    // Update legend
+    const leg=el('globe-legend');
+    if(leg){
+      leg.innerHTML=Object.entries(byCC).slice(0,8).map(([cc])=>{
+        const hex=ccH[cc];const cnt=byCC[cc].length;
+        return`<div onclick="openCountryPanel('${cc}')" style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);padding:5px 10px;border-radius:20px;border:1px solid #${hex}55;cursor:pointer;backdrop-filter:blur(8px)">
+          <div style="width:8px;height:8px;border-radius:50%;background:#${hex};box-shadow:0 0 4px #${hex}"></div>
+          <span style="font-size:10px;font-weight:700;color:#fff">${CC_NAMES[cc]||cc}</span>
+          <span style="font-size:10px;color:#${hex};font-weight:800">${cnt}</span>
+        </div>`;
+      }).join('');
+    }
+  });
+}
+
+function buildMap(continent){
+  const container=el('map-container');
+  if(!container)return;
+  container.style.height='480px';
+  container.innerHTML='<div id="mapbox-map" style="width:100%;height:100%"></div>';
+
+  const approved=S.drivers.filter(d=>d.status==='approved');
+  const byCC={};
+  approved.forEach(d=>{const cc=(d.company_country_code||'').toUpperCase();if(cc){if(!byCC[cc])byCC[cc]=[];byCC[cc].push(d);}});
+  const ccH={};Object.keys(byCC).forEach((cc,i)=>ccH[cc]=PAL[i%PAL.length]);
+
+  if(_mbMap){_mbMarkers.forEach(m=>m.remove());_mbMarkers=[];_mbMap.remove();_mbMap=null;}
+
+  const views={
+    'World':        {center:[20,20],   zoom:1.2},
+    'Europe':       {center:[15,52],   zoom:3.5},
+    'Americas':     {center:[-80,15],  zoom:2.2},
+    'Middle East':  {center:[45,28],   zoom:4.0},
+    'Asia Pacific': {center:[115,15],  zoom:2.5},
+    'Africa':       {center:[20,5],    zoom:2.8},
+  };
+  const view=views[continent]||views['World'];
+
+  mapboxgl.accessToken=MAPBOX_TOKEN;
+  _mbMap=new mapboxgl.Map({
+    container:'mapbox-map',
+    style:'mapbox://styles/mapbox/dark-v11',
+    center:view.center,
+    zoom:view.zoom,
+  });
+
+  _mbMap.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-right');
+
+  _mbMap.on('load',()=>{
+    const driverCCList=Object.keys(byCC);
+
+    _mbMap.addSource('countries',{type:'vector',url:'mapbox://mapbox.country-boundaries-v1'});
+
+    // Base country borders — visible for all countries
+    _mbMap.addLayer({
+      id:'all-borders',
+      type:'line',
+      source:'countries',
+      'source-layer':'country_boundaries',
+      filter:['==',['get','disputed'],'false'],
+      paint:{'line-color':'#2a5a7a','line-width':0.5,'line-opacity':0.6},
+    });
+
+    if(driverCCList.length>0){
+      _mbMap.addLayer({
+        id:'driver-fills',
+        type:'fill',
+        source:'countries',
+        'source-layer':'country_boundaries',
+        filter:['in','iso_3166_1',...driverCCList],
+        paint:{
+          'fill-color':['match',['get','iso_3166_1'],
+            ...driverCCList.flatMap(cc=>['#'+ccH[cc]]),
+            '#e4b44a'],
+          'fill-opacity':0.3,
+        }
+      });
+      _mbMap.addLayer({
+        id:'driver-borders',
+        type:'line',
+        source:'countries',
+        'source-layer':'country_boundaries',
+        filter:['in','iso_3166_1',...driverCCList],
+        paint:{
+          'line-color':['match',['get','iso_3166_1'],
+            ...driverCCList.flatMap(cc=>['#'+ccH[cc]]),
+            '#e4b44a'],
+          'line-width':2,
+          'line-opacity':1,
+        }
+      });
+
+      _mbMap.on('click','driver-fills',e=>{
+        const cc=e.features?.[0]?.properties?.iso_3166_1;
+        if(cc)openCountryPanel(cc.toUpperCase());
+      });
+      _mbMap.on('mouseenter','driver-fills',()=>_mbMap.getCanvas().style.cursor='pointer');
+      _mbMap.on('mouseleave','driver-fills',()=>_mbMap.getCanvas().style.cursor='');
+    }
+
+    // Markers for all driver countries
+    Object.entries(byCC).forEach(([cc,drivers])=>{
+      const coord=CC_COORDS[cc];if(!coord)return;
+      const[lat,lng]=coord;
+      const hex=ccH[cc]||'e4b44a';
+      const cnt=drivers.length;
+      const el2=document.createElement('div');
+      el2.className='driver-marker';
+      el2.style.cssText='width:38px;height:38px;border-radius:50%;background:#'+hex+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;cursor:pointer;box-shadow:0 0 14px #'+hex+'88;border:2px solid rgba(255,255,255,.3)';
+      el2.textContent=cnt>1?cnt:'●';
+      el2.onclick=e=>{e.stopPropagation();openCountryPanel(cc);};
+      const marker=new mapboxgl.Marker({element:el2,anchor:'center'}).setLngLat([lng,lat]).addTo(_mbMap);
+      _mbMarkers.push(marker);
+    });
+  });
+}
+
+function openCountryPanel(cc){
+  const name=CC_NAMES[cc]||cc;
+  const approved=S.drivers.filter(d=>(d.company_country_code||'').toUpperCase()===cc&&d.status==='approved');
+  const vehicles=approved.flatMap(d=>d.driver_vehicles||[]);
+  const cities=[...new Set(approved.map(d=>d.company_city).filter(Boolean))];
+  const tab=window._panelTab||'companies';
+
+  const panel=el('side-panel');
+  if(!panel)return;
+  window._panelCC=cc;
+  panel.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div>
+        <div style="font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">Country</div>
+        <div class="syne" style="font-size:24px;font-weight:700">${name}</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">${cc}</div>
+      </div>
+      <button onclick="closePanel()" style="background:var(--s2);border:1px solid var(--b);color:var(--t2);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+      ${statBox('Companies',approved.length,'var(--gold)')}
+      ${statBox('Vehicles',vehicles.length,'var(--green)')}
+      ${statBox('Cities',cities.length,'var(--blue)')}
+    </div>
+    ${cities.length?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px">${cities.map(c=>`<span style="padding:3px 10px;background:var(--s2);border:1px solid var(--b);border-radius:20px;font-size:10px;color:var(--t2)">📍 ${c}</span>`).join('')}</div>`:''}
+    <div style="display:flex;gap:3px;margin-bottom:14px;background:var(--s2);border-radius:8px;padding:3px">
+      ${['companies','vehicles'].map(t=>`<button onclick="window._panelTab='${t}';openCountryPanel('${cc}')" style="flex:1;padding:7px;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;background:${tab===t?'var(--s)':'transparent'};color:${tab===t?'var(--gold)':'var(--t2)'};font-family:Inter,sans-serif">${t==='companies'?'Companies ('+approved.length+')':'Vehicles ('+vehicles.length+')'}</button>`).join('')}
+    </div>
+    ${tab==='companies'?renderPanelCompanies(approved,cc):renderPanelVehicles(vehicles,approved)}`;
+
+  el('side-panel').classList.add('open');
+  el('panel-overlay').classList.add('open');
+
+  // Rotate globe to country
+  if(gGroup&&CC_COORDS[cc]){
+    const[lat,lng]=CC_COORDS[cc];
+    const ty=-(lng)*Math.PI/180,tx=lat*Math.PI/180*.5;
+    gAutoRot=false;
+    const sy2=gGroup.rotation.y,sx2=gGroup.rotation.x;
+    let f=0;const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    const an=()=>{f++;const p=ease(Math.min(f/35,1));gGroup.rotation.y=sy2+(ty-sy2)*p;gGroup.rotation.x=sx2+(tx-sx2)*p;if(f<35)requestAnimationFrame(an);else setTimeout(()=>gAutoRot=true,3000);};an();
+  }
+}
+
+function renderPanelCompanies(approved,cc){
+  if(!approved.length)return`<div style="text-align:center;padding:28px;color:var(--t2)"><div style="font-size:28px;margin-bottom:8px">🏢</div>No approved companies in ${CC_NAMES[cc]||cc}<br><span style="font-size:11px;color:var(--t3)">Approved applications will appear here</span></div>`;
+  return approved.map(d=>{
+    const vCnt=(d.driver_vehicles||[]).length;
+    const rides=S.bookings.filter(b=>b.accepted_by===d.user_id).length;
+    return`<div style="background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:13px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:700">${d.company_name||d.driver_name}</div>
+        <span class="badge badge-approved">Approved</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
+        ${miniStat('1','Driver','var(--gold)')}${miniStat(vCnt,'Vehicles','var(--blue)')}${miniStat(rides,'Rides','var(--green)')}
+      </div>
+      <div style="font-size:10px;color:var(--t2);line-height:1.9">
+        ${d.driver_name?`<div>👤 ${d.driver_name}</div>`:''}
+        ${d.company_city?`<div>📍 ${d.company_city}</div>`:''}
+        ${d.main_contact_phone?`<div>📞 ${d.main_contact_phone}</div>`:''}
+        ${d.main_contact_email?`<div>✉ ${d.main_contact_email}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPanelVehicles(vehicles,approved){
+  if(!vehicles.length)return`<div style="text-align:center;padding:28px;color:var(--t2)"><div style="font-size:28px;margin-bottom:8px">🚗</div>No vehicles registered</div>`;
+  return vehicles.map(v=>{
+    const own=approved.find(d=>(d.driver_vehicles||[]).some(vv=>vv.id===v.id));
+    return`<div style="display:flex;gap:10px;padding:10px 12px;background:var(--s2);border:1px solid var(--b);border-radius:10px;margin-bottom:6px;align-items:center">
+      <div style="font-size:24px">🚗</div>
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:700;color:var(--gold)">${v.brand||''} ${v.model||''} ${v.year||''}</div>
+        <div style="font-size:10px;color:var(--t2)">${v.vehicle_class||''}${v.color?' · '+v.color:''}${v.plate?' · '+v.plate:''}</div>
+        ${own?`<div style="font-size:9px;color:var(--t3);margin-top:2px">${own.company_name||own.driver_name}</div>`:''}
+      </div>
+      ${v.seats?`<div style="text-align:center"><div style="font-size:14px;font-weight:700">${v.seats}</div><div style="font-size:8px;color:var(--t3);text-transform:uppercase">seats</div></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function statBox(lbl,val,col){return`<div style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:10px;text-align:center;border-top:2px solid ${col}"><div class="syne" style="font-size:20px;font-weight:800;color:${col}">${val}</div><div style="font-size:9px;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-top:2px">${lbl}</div></div>`;}
+function miniStat(val,lbl,col){return`<div style="background:var(--s);border:1px solid var(--b);border-radius:6px;padding:6px;text-align:center"><div style="font-size:15px;font-weight:700;color:${col}">${val}</div><div style="font-size:8px;color:var(--t2);text-transform:uppercase">${lbl}</div></div>`;}
+
+function closePanel(){el('side-panel')?.classList.remove('open');el('panel-overlay')?.classList.remove('open');}
+window.openCountryPanel=openCountryPanel;
+
+// ── Drivers ──
+function renderDrivers(){
+  const filter=window._drFilter||'all';
+  const search=(window._drSearch||'').toLowerCase();
+  let drs=[...S.drivers];
+  if(filter!=='all')drs=drs.filter(d=>d.status===filter);
+  if(search)drs=drs.filter(d=>(d.company_name||'').toLowerCase().includes(search)||(d.driver_name||'').toLowerCase().includes(search));
+  return`
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center">
+    <input class="inp" id="dr-search" placeholder="Search…" value="${window._drSearch||''}" style="max-width:220px">
+    <div style="display:flex;gap:4px">
+      ${['all','pending','approved','rejected','suspended'].map(s=>`<button onclick="window._drFilter='${s}';render()" style="padding:5px 12px;border-radius:20px;border:1px solid ${filter===s?'var(--gold)':'var(--b2)'};background:${filter===s?'var(--gs)':'transparent'};color:${filter===s?'var(--gold)':'var(--t2)'};font-size:11px;cursor:pointer">${s==='all'?'All':s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+    ${drs.length===0?'<div class="card" style="grid-column:1/-1;text-align:center;padding:32px;color:var(--t2)">No drivers found</div>':''}
+    ${drs.map(d=>renderDriverCard(d)).join('')}
+  </div>`;
+}
+
+function renderDriverCard(d){
+  const vCnt=(d.driver_vehicles||[]).length;
+  const actionBtns={
+    pending:`<button class="btn btn-green btn-sm" onclick="approveDriver('${d.id}')">Approve</button><button class="btn btn-red btn-sm" onclick="rejectDriver('${d.id}')">Reject</button>`,
+    approved:`<button class="btn btn-ghost btn-sm" onclick="suspendDriver('${d.id}')">Suspend</button>`,
+    rejected:`<button class="btn btn-ghost btn-sm" onclick="reinstateDriver('${d.id}')">Reinstate</button>`,
+    suspended:`<button class="btn btn-green btn-sm" onclick="reinstateDriver('${d.id}')">Reinstate</button>`,
+  };
+  return`<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+      <div><div style="font-size:13px;font-weight:700">${d.company_name}</div><div style="font-size:11px;color:var(--t2);margin-top:2px">${d.driver_name}</div></div>
+      <span class="badge badge-${d.status}">${d.status}</span>
+    </div>
+    <div style="font-size:10px;color:var(--t2);margin-bottom:10px;line-height:1.8">
+      ${d.company_city?`📍 ${d.company_city}, ${d.company_country||''}<br>`:''}
+      ${d.main_contact_phone?`📞 ${d.main_contact_phone}<br>`:''}
+      ${d.main_contact_email?`✉ ${d.main_contact_email}<br>`:''}
+      🚗 ${vCnt} vehicle${vCnt!==1?'s':''}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${actionBtns[d.status]||''}
+      <button class="btn btn-ghost btn-sm" onclick="viewDriver('${d.id}')">View Profile</button>
+    </div>
+  </div>`;
+}
+
+window.approveDriver=async function(id){await sb.from('driver_profiles').update({status:'approved',approved_by:S.user.id,approved_at:new Date().toISOString()}).eq('id',id);await loadAll();render();showToast('Driver approved');};
+window.rejectDriver=async function(id){const reason=prompt('Rejection reason (optional):');await sb.from('driver_profiles').update({status:'rejected',rejection_reason:reason||null}).eq('id',id);await loadAll();render();showToast('Driver rejected');};
+window.suspendDriver=async function(id){await sb.from('driver_profiles').update({status:'suspended'}).eq('id',id);await loadAll();render();showToast('Driver suspended');};
+window.reinstateDriver=async function(id){await sb.from('driver_profiles').update({status:'approved'}).eq('id',id);await loadAll();render();showToast('Driver reinstated');};
+window.viewDriver=function(id){
+  const d=S.drivers.find(x=>x.id===id);if(!d)return;
+  const panel=el('side-panel');if(!panel)return;
+  panel.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div class="syne" style="font-size:20px;font-weight:700">${d.company_name}</div><button onclick="closePanel()" style="background:var(--s2);border:1px solid var(--b);color:var(--t2);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer">✕</button></div>
+  <div style="font-size:12px;line-height:2;color:var(--t2)">
+    <div><strong style="color:var(--t)">Status:</strong> <span class="badge badge-${d.status}">${d.status}</span></div>
+    <div><strong style="color:var(--t)">Driver:</strong> ${d.driver_name}</div>
+    <div><strong style="color:var(--t)">Country:</strong> ${d.company_country||'—'}</div>
+    <div><strong style="color:var(--t)">City:</strong> ${d.company_city||'—'}</div>
+    <div><strong style="color:var(--t)">Address:</strong> ${d.company_address||'—'}</div>
+    <div><strong style="color:var(--t)">VAT:</strong> ${d.vat_number||'—'}</div>
+    <hr style="border-color:var(--b);margin:10px 0">
+    <div><strong style="color:var(--t)">CEO:</strong> ${d.ceo_name||'—'} · ${d.ceo_email||'—'} · ${d.ceo_phone||'—'}</div>
+    <div><strong style="color:var(--t)">Contact:</strong> ${d.main_contact_name||'—'} · ${d.main_contact_phone||'—'}</div>
+    <div><strong style="color:var(--t)">Driver Phone:</strong> ${d.driver_phone||'—'}</div>
+    <div><strong style="color:var(--t)">Licence:</strong> ${d.driver_licence||'—'} (${d.driver_licence_country||'—'})</div>
+    <hr style="border-color:var(--b);margin:10px 0">
+    <div><strong style="color:var(--t)">Vehicles:</strong></div>
+    ${(d.driver_vehicles||[]).map(v=>`<div style="margin-top:4px;padding:8px;background:var(--s2);border-radius:6px">🚗 ${v.brand} ${v.model} ${v.year||''} · ${v.vehicle_class||''} · ${v.plate||'—'}</div>`).join('')}
+  </div>`;
+  el('side-panel').classList.add('open');el('panel-overlay').classList.add('open');
+};
+
+// ── Bookings ──
+function renderBookings(){
+  const bks=S.bookings;
+  return`
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--b);font-weight:600">All Bookings (${bks.length})</div>
+    <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Customer</th><th>Route</th><th>Vehicle</th><th>Value</th><th>Status</th><th>Dispatch</th></tr></thead>
+      <tbody>${bks.map(b=>`<tr>
+        <td>${b.date}</td><td>${b.customer_name}</td>
+        <td style="font-size:11px">${b.from_location} → ${b.to_location}</td>
+        <td>${b.car_type||'—'}</td>
+        <td style="font-weight:600;color:var(--gold)">${b.currency} ${b.value}</td>
+        <td><span class="badge badge-${(b.status||'').toLowerCase()}">${b.status}</span></td>
+        <td><span style="font-size:10px;color:var(--t2)">${b.dispatch_status}</span></td>
+      </tr>`).join('')}</tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+// ── Pricing ──
+const VRATES={
+  'Business Class':{base:80,perKm:2.80,wait:45},
+  'First Class':{base:120,perKm:3.80,wait:65},
+  'SUV':{base:90,perKm:3.20,wait:50},
+  'Van':{base:100,perKm:3.50,wait:55},
+  'Sprinter':{base:150,perKm:4.20,wait:70},
+  'Limousine':{base:200,perKm:5.00,wait:90},
+};
+function calcPrice(dist,veh,waitH,extras){
+  const r=VRATES[veh]||VRATES['Business Class'];
+  const base=r.base+(dist*r.perKm);
+  const wait=(waitH||0)*r.wait;
+  const extra=(extras||[]).reduce((s,e)=>s+(+e.amt||0),0);
+  return{base:Math.round(base),wait:Math.round(wait),extra:Math.round(extra),total:Math.round(base+wait+extra)};
+}
+
+function renderPricing(){
+  const ep=window._editPartnerP;
+  const cv=window._calcV||'Business Class';
+  const cd=+(window._calcD||0);
+  const cw=+(window._calcW||0);
+  const cc=window._calcC||'EUR';
+  const cp=+(window._calcP||0);
+  const cex=window._calcEx||[];
+  const sym={EUR:'€',CHF:'CHF ',USD:'$'};const s=sym[cc]||cc;
+  const price=cd>0?calcPrice(cd,cv,cw,cex):{base:0,wait:0,extra:0,total:0};
+  const partnerCut=Math.round(price.total*cp/100);
+  const profit=price.total-partnerCut;
+
+  return`
+  <div style="display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;margin-bottom:24px;align-items:start;flex-wrap:wrap">
+    <div class="card">
+      <div class="syne" style="font-size:16px;font-weight:700;color:var(--gold);margin-bottom:14px">${ep?'Edit Partner':'Add Partner'}</div>
+      <div class="field"><label class="lbl">Name *</label><input class="inp" id="ppf-name" value="${ep?.name||''}"></div>
+      <div class="field"><label class="lbl">Email</label><input class="inp" id="ppf-email" value="${ep?.contact_email||''}"></div>
+      <div class="field"><label class="lbl">Phone</label><input class="inp" id="ppf-phone" value="${ep?.contact_phone||''}"></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <div style="flex:1"><label class="lbl">Commission %</label><input class="inp" type="number" id="ppf-comm" value="${ep?.default_commission||0}" min="0" max="100"></div>
+        <div style="width:80px"><label class="lbl">Currency</label><select class="inp" id="ppf-curr">${['EUR','CHF','USD'].map(c=>`<option${(ep?.currency||'EUR')===c?' selected':''}>${c}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label class="lbl">Notes</label><textarea class="inp" id="ppf-notes" rows="2">${ep?.notes||''}</textarea></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-gold" id="ppsave" style="flex:1">${ep?'Update':'Add Partner'}</button>
+        ${ep?'<button class="btn btn-ghost" id="ppcancel">Cancel</button>':''}
+      </div>
+    </div>
+    <div>
+      <div class="syne" style="font-size:14px;font-weight:700;margin-bottom:12px">Partners (${S.partners.length})</div>
+      ${S.partners.length===0?'<div class="card" style="padding:24px;text-align:center;color:var(--t2)">No partners yet</div>':''}
+      ${S.partners.map(p=>`<div class="card-sm" style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div style="font-size:13px;font-weight:700">${p.name}</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:2px">${p.contact_email||''}${p.default_commission>0?' · '+p.default_commission+'% comm':''}</div></div>
+          <div style="display:flex;gap:5px"><button class="btn btn-xs btn-ghost" onclick="editPartnerP('${p.id}')">Edit</button><button class="btn btn-xs btn-red" onclick="delPartnerP('${p.id}')">Del</button></div>
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="border-left:3px solid var(--gold)">
+    <div class="syne" style="font-size:20px;font-weight:700;color:var(--gold);margin-bottom:4px">Price Calculator</div>
+    <div style="font-size:11px;color:var(--t2);margin-bottom:18px">Calculate client price, partner cost and your profit</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:14px">
+      <div class="field"><label class="lbl">From</label><input class="inp" id="c-from" value="${window._calcFrom||''}" placeholder="Zurich Airport"></div>
+      <div class="field"><label class="lbl">To</label><input class="inp" id="c-to" value="${window._calcTo||''}" placeholder="Geneva"></div>
+      <div class="field"><label class="lbl">Vehicle</label><select class="inp" id="c-veh">${Object.keys(VRATES).map(v=>`<option${cv===v?' selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl">Currency</label><select class="inp" id="c-cur">${['EUR','CHF','USD'].map(c=>`<option${cc===c?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl">Distance (km)</label><input class="inp" type="number" id="c-dist" value="${cd||''}" placeholder="0" min="0"></div>
+      <div class="field"><label class="lbl">Waiting hours</label><input class="inp" type="number" id="c-wait" value="${cw||''}" placeholder="0" min="0" step="0.5"></div>
+      <div class="field"><label class="lbl">Partner commission %
+        ${S.partners.length?`<select class="inp" id="c-psel" style="margin-top:4px"><option value="">Select partner…</option>${S.partners.map(p=>`<option value="${p.default_commission}">${p.name}</option>`).join('')}</select>`:''}
+      </label><input class="inp" type="number" id="c-pct" value="${cp||''}" placeholder="0" min="0" max="100"></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Extra Charges</div>
+      <div id="extras-list">${cex.map((e,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px"><input class="inp" value="${e.name}" placeholder="Description" style="flex:2" data-en="${i}"><input class="inp" type="number" value="${e.amt}" placeholder="Amount" style="flex:1;max-width:100px" data-ea="${i}"><button onclick="removeExtra(${i})" style="background:none;border:none;color:var(--red);font-size:18px;cursor:pointer">✕</button></div>`).join('')}</div>
+      <button class="btn btn-ghost btn-sm" id="add-extra">+ Extra</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:${cd>0?'18':'0'}px">
+      <button class="btn btn-gold" id="calc-btn" style="flex:1">Calculate Price</button>
+      <button class="btn btn-ghost" id="calc-dist-btn" style="flex:1">🗺 Get Distance via Map</button>
+    </div>
+    <div id="calc-map-wrap" style="display:none;margin-bottom:16px;border-radius:var(--r);overflow:hidden;border:1px solid var(--b)">
+      <div style="padding:10px 14px;background:var(--s2);border-bottom:1px solid var(--b);font-size:11px;color:var(--t2)">
+        Click two points on the map to set From and To — distance will be calculated automatically
+      </div>
+      <div id="calc-map" style="height:300px"></div>
+    </div>
+    ${cd>0?`
+    <div class="price-result">
+      <div style="font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;font-weight:600">${cv} · ${cd}km · Results</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px">
+        ${priceBox('Base Transfer',s+price.base,'var(--gold)')}
+        ${price.wait>0?priceBox('Waiting ('+cw+'h)',s+price.wait,'var(--blue)'):''}
+        ${price.extra>0?priceBox('Extras',s+price.extra,'#a78bfa'):''}
+        ${priceBox('Client Total',s+price.total,'var(--gold)',true)}
+        ${cp>0?priceBox('Partner Cost ('+cp+'%)','-'+s+partnerCut,'var(--red)'):''}
+        ${cp>0?priceBox('Your Profit',s+profit+' ('+(price.total>0?((profit/price.total)*100).toFixed(1):0)+'%)','var(--green)',true):''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-gold btn-sm" id="gen-client-inv">↓ Client Invoice</button>
+        ${cp>0&&S.partners.length>0?'<button class="btn btn-ghost btn-sm" id="gen-partner-inv">↓ Partner Invoice</button>':''}
+      </div>
+    </div>`:''}
+  </div>`;
+}
+
+function priceBox(lbl,val,col,large=false){return`<div style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:11px;border-left:3px solid ${col}"><div style="font-size:10px;color:var(--t2);margin-bottom:4px">${lbl}</div><div class="syne" style="font-size:${large?20:17}px;font-weight:${large?800:700};color:${col}">${val}</div></div>`;}
+
+function genClientInv(){
+  const from=window._calcFrom||'',to=window._calcTo||'',veh=window._calcV||'Business Class';
+  const dist=+(window._calcD||0),cur=window._calcC||'EUR',wait=+(window._calcW||0);
+  const p=calcPrice(dist,veh,wait,window._calcEx||[]);
+  const sym={EUR:'€',CHF:'CHF ',USD:'$'};const s=sym[cur]||cur;
+  const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const n='INV-'+Date.now().toString().slice(-6);
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${n}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#1a1612;padding:40px;max-width:750px;margin:0 auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #c9a84c;padding-bottom:20px;margin-bottom:28px}.brand{font-size:24px;font-weight:700;color:#a07020}.inv{text-align:right}table{width:100%;border-collapse:collapse;margin-bottom:20px}th{padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#888;border-bottom:1px solid #e0dcd4;text-align:left}td{padding:8px 10px;border-bottom:1px solid #f0ede8}.total{font-weight:700;font-size:14px;border-top:2px solid #c9a84c!important}.amount{text-align:right;font-weight:600}.gold{color:#a07020}@media print{body{padding:0}}</style></head><body>
+  <div class="hdr"><div><div class="brand">Frankly Executive</div><div style="font-size:10px;color:#999;margin-top:4px;text-transform:uppercase;letter-spacing:.15em">Premium Transport Services</div></div><div class="inv"><div style="font-size:18px;font-weight:700">${n}</div><div style="color:#888;margin-top:4px">Date: ${d}</div></div></div>
+  <table><thead><tr><th>Description</th><th class="amount">Amount</th></tr></thead><tbody>
+  <tr><td>Transport — ${veh} from ${from} to ${to}</td><td class="amount">${s}${p.base}</td></tr>
+  ${p.wait>0?`<tr><td>Waiting Time (${wait}h)</td><td class="amount">${s}${p.wait}</td></tr>`:''}
+  ${(window._calcEx||[]).filter(e=>e.amt>0).map(e=>`<tr><td>${e.name}</td><td class="amount">${s}${e.amt}</td></tr>`).join('')}
+  <tr class="total"><td>Total</td><td class="amount gold">${s}${p.total}</td></tr>
+  </tbody></table>
+  <div style="font-size:10px;color:#bbb;text-align:center;margin-top:28px;border-top:1px solid #e0dcd4;padding-top:14px">Thank you for choosing Frankly Executive</div>
+  </body></html>`);w.document.close();setTimeout(()=>w.print(),600);
+}
+
+function genPartnerInv(){
+  const from=window._calcFrom||'',to=window._calcTo||'',veh=window._calcV||'Business Class';
+  const cur=window._calcC||'EUR',cp=+(window._calcP||0);
+  const p=calcPrice(+(window._calcD||0),veh,+(window._calcW||0),window._calcEx||[]);
+  const cut=Math.round(p.total*cp/100);
+  const sym={EUR:'€',CHF:'CHF ',USD:'$'};const s=sym[cur]||cur;
+  const partner=S.partners.find(x=>x.default_commission==cp)||S.partners[0];
+  const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const n='PINV-'+Date.now().toString().slice(-6);
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${n}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#1a1612;padding:40px;max-width:750px;margin:0 auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #3ecf6e;padding-bottom:20px;margin-bottom:28px}.brand{font-size:24px;font-weight:700;color:#16a34a}table{width:100%;border-collapse:collapse;margin-bottom:20px}th{padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#888;border-bottom:1px solid #e0dcd4;text-align:left}td{padding:8px 10px;border-bottom:1px solid #f0ede8}.total{font-weight:700;font-size:14px;border-top:2px solid #3ecf6e!important}.amount{text-align:right;font-weight:600}.grn{color:#16a34a}.notice{background:#f0faf5;border:1px solid #3ecf6e33;border-radius:4px;padding:12px;font-size:11px;color:#666;margin-bottom:20px}@media print{body{padding:0}}</style></head><body>
+  <div class="hdr"><div><div class="brand">${partner?.name||'Partner'}</div><div style="font-size:10px;color:#999;margin-top:4px;text-transform:uppercase;letter-spacing:.15em">Service Provider</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:700">${n}</div><div style="color:#888;margin-top:4px">Date: ${d}</div><div style="font-size:10px;color:#888;margin-top:4px">Issued by: Frankly Executive</div></div></div>
+  <div class="notice">This confirms your service assignment and payment for the transfer below.</div>
+  <table><thead><tr><th>Description</th><th class="amount">Your Payment</th></tr></thead><tbody>
+  <tr><td>Transport — ${veh} from ${from} to ${to}</td><td class="amount">${s}${cut}</td></tr>
+  <tr class="total"><td>Total Payable to You</td><td class="amount grn">${s}${cut}</td></tr>
+  </tbody></table>
+  <div style="font-size:10px;color:#bbb;text-align:center;margin-top:28px;border-top:1px solid #e0dcd4;padding-top:14px">Frankly Executive · Payment Confirmation</div>
+  </body></html>`);w.document.close();setTimeout(()=>w.print(),600);
+}
+
+window.editPartnerP=function(id){window._editPartnerP=S.partners.find(p=>p.id===id);render();};
+window.delPartnerP=async function(id){if(!confirm('Delete?'))return;await sb.from('partners').delete().eq('id',id);await loadAll();render();showToast('Partner deleted');};
+window.removeExtra=function(i){const ns=document.querySelectorAll('[data-en]'),as=document.querySelectorAll('[data-ea]');window._calcEx=Array.from(ns).map((n,j)=>({name:n.value,amt:+as[j]?.value||0}));window._calcEx.splice(i,1);render();};
+
+// ── Team ──
+function renderTeam(){
+  return`
+  <div class="card" style="max-width:600px">
+    <div class="syne" style="font-size:18px;font-weight:700;margin-bottom:16px">Admin Team (${S.admins.length})</div>
+    ${S.admins.map(a=>`<div class="card-sm" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:13px;font-weight:600">${a.email}</div><div style="font-size:10px;color:var(--t2);margin-top:2px">${new Date(a.created_at).toLocaleDateString()}</div></div>
+      <span class="badge badge-${a.role==='superadmin'?'approved':'pending'}">${a.role}</span>
+    </div>`).join('')}
+    <div style="margin-top:20px;padding:14px;background:var(--s2);border-radius:8px;font-size:12px;color:var(--t2)">
+      To add a new admin, create their account in Supabase Authentication, then run:<br>
+      <code style="display:block;margin-top:8px;padding:8px;background:var(--s3);border-radius:4px;font-size:11px;color:var(--gold)">INSERT INTO admin_roles (user_id, email, role)<br>VALUES ('uuid', 'email', 'admin');</code>
+    </div>
+  </div>`;
+}
+
+// ── Auth ──
+function renderAuth(){
+  return`<div class="auth-wrap"><div class="auth-box fade-in">
+    <div style="font-size:9px;color:var(--t2);text-transform:uppercase;letter-spacing:.18em;margin-bottom:4px">Frankly Executive</div>
+    <div class="syne" style="font-size:30px;font-weight:700;color:var(--gold);margin-bottom:4px;letter-spacing:-.02em">Admin Portal</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:28px">Restricted access</div>
+    <div id="auth-err" style="display:none;background:var(--rs);border:1px solid var(--red);color:var(--red);padding:10px 14px;border-radius:var(--r2);font-size:12px;margin-bottom:16px"></div>
+    <div class="field"><label class="lbl">Email</label><input class="inp" id="ae" type="email" autocomplete="email"></div>
+    <div class="field"><label class="lbl">Password</label><input class="inp" id="ap" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-gold" id="auth-btn" style="width:100%;padding:11px;font-size:13px">Sign In</button>
+  </div></div>`;
+}
+function bindAuth(){
+  const btn=el('auth-btn');if(!btn)return;
+  const go=async()=>{
+    const em=el('ae')?.value?.trim(),pw=el('ap')?.value;
+    if(!em||!pw){showErr('Enter email and password');return;}
+    btn.textContent='Signing in…';btn.disabled=true;
+    const{error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(error){showErr(error.message);btn.textContent='Sign In';btn.disabled=false;}
+  };
+  const showErr=m=>{const e=el('auth-err');if(e){e.textContent=m;e.style.display='block';}};
+  btn.onclick=go;el('ap').onkeydown=e=>{if(e.key==='Enter')go();};
+}
+function renderDenied(){return`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:24px"><div><div style="font-size:48px;margin-bottom:16px">🚫</div><div class="syne" style="font-size:26px;color:var(--gold);font-weight:700;margin-bottom:10px">Access Denied</div><div style="color:var(--t2);margin-bottom:20px">Your account does not have admin access.</div><button class="btn btn-ghost" onclick="sb.auth.signOut()">Sign Out</button></div></div>`;}
+
+// ── Bind All ──
+function bindAll(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setState({tab:b.dataset.tab}));
+  el('theme-btn')?.addEventListener('click',()=>{const t=S.theme==='dark'?'light':'dark';document.body.dataset.theme=t;S.theme=t;localStorage.setItem('fe_admin_theme',t);render();});
+  el('signout-btn')?.addEventListener('click',()=>sb.auth.signOut());
+  el('dr-search')?.addEventListener('input',e=>{window._drSearch=e.target.value;render();});
+  // Direct onclick on all country elements
+  // Pricing
+  el('ppsave')?.addEventListener('click',async()=>{
+    const name=el('ppf-name')?.value?.trim();if(!name){showToast('Name required');return;}
+    const row={name,contact_email:el('ppf-email')?.value||null,contact_phone:el('ppf-phone')?.value||null,default_commission:+(el('ppf-comm')?.value||0),currency:el('ppf-curr')?.value||'EUR',notes:el('ppf-notes')?.value||null};
+    // Find first booking user_id to associate partner (admins save under their own user_id)
+    row.user_id=S.user.id;
+    let err;
+    if(window._editPartnerP){({error:err}=await sb.from('partners').update(row).eq('id',window._editPartnerP.id));}
+    else{({error:err}=await sb.from('partners').insert(row));}
+    if(err){showToast('Error: '+err.message);return;}
+    window._editPartnerP=null;await loadAll();render();showToast('Partner saved');
+  });
+  el('ppcancel')?.addEventListener('click',()=>{window._editPartnerP=null;render();});
+  el('calc-btn')?.addEventListener('click',()=>{
+    window._calcFrom=el('c-from')?.value||'';
+    window._calcTo=el('c-to')?.value||'';
+    window._calcV=el('c-veh')?.value||'Business Class';
+    window._calcC=el('c-cur')?.value||'EUR';
+    window._calcD=el('c-dist')?.value||0;
+    window._calcW=el('c-wait')?.value||0;
+    window._calcP=el('c-pct')?.value||0;
+    const ns=document.querySelectorAll('[data-en]'),as=document.querySelectorAll('[data-ea]');
+    window._calcEx=Array.from(ns).map((n,i)=>({name:n.value,amt:+as[i]?.value||0})).filter(e=>e.name);
+    render();
+  });
+  el('add-extra')?.addEventListener('click',()=>{window._calcEx=window._calcEx||[];window._calcEx.push({name:'',amt:0});render();});
+  el('c-psel')?.addEventListener('change',e=>{if(e.target.value&&el('c-pct'))el('c-pct').value=e.target.value;});
+  el('gen-client-inv')?.addEventListener('click',genClientInv);
+  el('gen-partner-inv')?.addEventListener('click',genPartnerInv);
+  el('calc-dist-btn')?.addEventListener('click',()=>{
+    const mapWrap=el('calc-map-wrap');
+    if(!mapWrap)return;
+    const isVisible=mapWrap.style.display!=='none';
+    mapWrap.style.display=isVisible?'none':'block';
+    if(!isVisible)initCalcMap();
+  });
+}
+
+// ── Calc Map ──
+let _calcMapInst=null,_calcPoints=[],_calcMapMarkers=[];
+function initCalcMap(){
+  const container=el('calc-map');
+  if(!container||_calcMapInst)return;
+  mapboxgl.accessToken=MAPBOX_TOKEN;
+  _calcMapInst=new mapboxgl.Map({
+    container:'calc-map',
+    style:'mapbox://styles/mapbox/dark-v11',
+    center:[15,48],zoom:3
+  });
+  _calcMapInst.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-right');
+  _calcMapInst.on('click',e=>{
+    const{lng,lat}=e.lngLat;
+    _calcPoints.push([lng,lat]);
+    // Add marker
+    const el3=document.createElement('div');
+    el3.style.cssText='width:20px;height:20px;border-radius:50%;background:'+(_calcPoints.length===1?'#e4b44a':'#3ecf6e')+';border:2px solid white;cursor:pointer';
+    el3.title=_calcPoints.length===1?'From':'To';
+    _calcMapMarkers.push(new mapboxgl.Marker({element:el3}).setLngLat([lng,lat]).addTo(_calcMapInst));
+    if(_calcPoints.length===2){
+      // Draw line
+      if(_calcMapInst.getSource('route')){_calcMapInst.removeLayer('route-line');_calcMapInst.removeSource('route');}
+      _calcMapInst.addSource('route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:_calcPoints}}});
+      _calcMapInst.addLayer({id:'route-line',type:'line',source:'route',paint:{'line-color':'#e4b44a','line-width':2,'line-dasharray':[2,2]}});
+      // Calculate straight-line distance (km) using Haversine
+      const[lng1,lat1]=_calcPoints[0],[lng2,lat2]=_calcPoints[1];
+      const R=6371;
+      const dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180;
+      const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+      const dist=Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)));
+      // Update distance field
+      const distField=el('c-dist');if(distField){distField.value=dist;showToast('Distance: '+dist+' km (straight line)');}
+      // Reset for next use
+      _calcPoints=[];_calcMapMarkers.forEach(m=>m.remove());_calcMapMarkers=[];
+      el('calc-map-wrap').style.display='none';
+    }
+  });
+}
+
+// ── Init ──
+async function init(){
+  const t=localStorage.getItem('fe_admin_theme')||'dark';
+  S.theme=t;document.body.dataset.theme=t;
+  S.loading=false;render(); // Show login immediately
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    if(session?.user){
+      S.user=session.user;S.loading=true;render();
+      S.adminRole=await checkAdmin();
+      if(S.adminRole){await loadAll();}
+      S.loading=false;render();
+    }
+  }catch(e){S.loading=false;render();}
+  sb.auth.onAuthStateChange(async(ev,sess)=>{
+    if(ev==='SIGNED_IN'&&sess?.user&&!S.adminRole){
+      S.user=sess.user;S.loading=true;render();
+      S.adminRole=await checkAdmin();
+      if(S.adminRole)await loadAll();
+      S.loading=false;render();
+    }
+    if(ev==='SIGNED_OUT'){S.user=null;S.adminRole=null;S.drivers=[];S.bookings=[];S.admins=[];S.partners=[];render();}
+  });
+  // Realtime
+  sb.channel('admin-realtime')
+    .on('postgres_changes',{event:'*',schema:'public',table:'driver_profiles'},()=>{loadAll().then(render);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'bookings'},()=>{loadAll().then(render);})
+    .subscribe();
+  // Absolute fallback
+  setTimeout(()=>{if(S.loading){S.loading=false;render();}},8000);
+}
+init();
+</script>
+</body>
+</html>

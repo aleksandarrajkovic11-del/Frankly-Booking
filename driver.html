@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>Frankly Executive — Driver</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+input,select,textarea,button{font-family:'Inter',sans-serif;-webkit-appearance:none}
+:root{
+  --bg:#09090b;--s:#0f0f12;--s2:#141418;--s3:#1e1e24;
+  --b:#1f1f26;--b2:#2a2a35;
+  --gold:#e4b44a;--gs:#e4b44a20;--green:#3ecf6e;--grs:#3ecf6e18;
+  --blue:#60a5fa;--bs:#60a5fa18;--red:#f87171;--rs:#f8717118;
+  --orange:#fb923c;
+  --text:#f4f4f5;--t2:#71717a;--t3:#3f3f46;
+  --inp:#0f0f12;--ib:#27272a;--r:12px;--r2:8px;
+}
+[data-theme=light]{
+  --bg:#fafafa;--s:#fff;--s2:#f4f4f5;--s3:#e4e4e7;
+  --b:#e4e4e7;--b2:#d4d4d8;
+  --gold:#92650a;--gs:#92650a12;--green:#16a34a;--grs:#16a34a10;
+  --blue:#2563eb;--bs:#2563eb10;--red:#dc2626;--rs:#dc262610;
+  --orange:#c2410c;
+  --text:#09090b;--t2:#71717a;--t3:#a1a1aa;
+  --inp:#fff;--ib:#e4e4e7;
+}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+.syne{font-family:'Syne',sans-serif}
+/* Topbar */
+.topbar{background:var(--s);border-bottom:1px solid var(--b);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-brand{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--gold);letter-spacing:-.01em}
+/* Page */
+.page{max-width:480px;margin:0 auto;padding:20px 16px 100px}
+/* Cards */
+.card{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:16px}
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border:none;border-radius:var(--r2);font-size:13px;font-weight:600;cursor:pointer;width:100%;transition:all .15s;min-height:44px}
+.btn-gold{background:var(--gold);color:#000}.btn-gold:hover{filter:brightness(1.08)}
+.btn-ghost{background:none;border:1px solid var(--b2);color:var(--t2)}.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-green{background:var(--green);color:#000}.btn-green:hover{filter:brightness(1.08)}
+.btn-red{background:none;border:1px solid var(--rs);color:var(--red)}
+.btn-sm{padding:8px 14px;font-size:12px;min-height:36px;width:auto}
+.btn-inline{width:auto;display:inline-flex}
+/* Inputs */
+.inp{background:var(--inp);border:1px solid var(--ib);color:var(--text);padding:12px 14px;font-size:16px;border-radius:var(--r2);width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gs)}
+.inp::placeholder{color:var(--t3)}
+select.inp option{background:var(--s);color:var(--text)}
+.lbl{display:block;font-size:11px;font-weight:600;color:var(--t2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.field{margin-bottom:16px}
+/* Badge */
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-approved{background:var(--grs);color:var(--green)}
+.badge-pending{background:var(--bs);color:var(--blue)}
+.badge-rejected{background:var(--rs);color:var(--red)}
+.badge-suspended{background:#ff990020;color:#ff9900}
+/* Steps */
+.step-bar{display:flex;gap:4px;margin-bottom:24px}
+.step{flex:1;height:3px;border-radius:2px;background:var(--b2);transition:background .3s}
+.step.done{background:var(--gold)}
+/* Ride card */
+.ride-card{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.ride-card:hover{background:var(--s2)}
+/* Status badge */
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+/* Nav bottom */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--s);border-top:1px solid var(--b);display:flex;padding:8px 0 env(safe-area-inset-bottom)}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;background:none;border:none;color:var(--t2);font-size:9px;font-weight:500;cursor:pointer;text-transform:uppercase;letter-spacing:.06em;transition:color .15s}
+.bnav-btn.active{color:var(--gold)}
+.bnav-icon{font-size:20px;line-height:1}
+/* Toast */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:12px;font-weight:600;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.fade-in{animation:fi .2s ease}@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Auth */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-box{width:100%;max-width:360px}
+/* Spinner */
+.spinner{width:28px;height:28px;border:3px solid var(--b2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body data-theme="dark">
+<div id="app"></div>
+<script>
+const SB_URL='https://wlslpskqshmtmmyncvje.supabase.co';
+const SB_KEY='sb_publishable_MJPzeRksslCmMHU-hpQblA_uBqQaQ6V';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+// Approved vehicle brands
+const BRANDS=['Mercedes-Benz','BMW','Audi','Bentley','Rolls-Royce','Range Rover','Porsche','Maserati','Lexus','Cadillac','Lincoln','Genesis','Tesla','Jaguar','Volvo'];
+const VCLASSES=['Business Class','First Class','SUV','Van','Sprinter','Limousine'];
+const COUNTRIES=['Switzerland','Germany','France','Italy','Austria','United Kingdom','Spain','Portugal','Netherlands','Belgium','Luxembourg','United States','United Arab Emirates','Saudi Arabia','Qatar','Japan','Singapore','Australia','Canada'];
+
+let S={user:null,profile:null,loading:true,tab:'rides',rides:[],myRides:[],step:1,vehicles:[],regData:{}};
+const el=id=>document.getElementById(id);
+const showToast=msg=>{document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);};
+function setState(p){Object.assign(S,p);render();}
+
+function saveStep(){
+  const ids=['r-company','r-address','r-city','r-country','r-postal','r-vat','r-website','r-ceo-name','r-ceo-email','r-ceo-phone','r-asst-name','r-asst-email','r-asst-phone','r-mc-name','r-mc-email','r-mc-phone','r-driver-name','r-driver-email','r-driver-phone','r-licence','r-lic-country','r-area','r-cities','r-languages'];
+  ids.forEach(id=>{const e=document.getElementById(id);if(e)S.regData[id]=e.value;});
+}
+function g(id){return S.regData[id]||'';}
+
+async function loadProfile(){
+  if(!S.user)return;
+  const{data}=await sb.from('driver_profiles').select('*').eq('user_id',S.user.id).single();
+  S.profile=data||null;
+}
+async function loadRides(){
+  if(!S.user||!S.profile||S.profile.status!=='approved')return;
+  const[avail,mine]=await Promise.all([
+    sb.from('bookings').select('*').eq('dispatch_status','available').order('created_at',{ascending:false}),
+    sb.from('bookings').select('*').eq('accepted_by',S.user.id).order('date',{ascending:false}),
+  ]);
+  S.rides=avail.data||[];S.myRides=mine.data||[];
+}
+
+function render(){
+  const app=el('app');if(!app)return;
+  if(!S.user){app.innerHTML=renderAuth();bindAuth();return;}
+  if(S.loading){app.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)"><div class="spinner"></div></div>';return;}
+  if(!S.profile){app.innerHTML=renderRegister();bindReg();return;}
+  const st=S.profile.status;
+  if(st==='pending')  {app.innerHTML=renderStatus('pending');return;}
+  if(st==='rejected') {app.innerHTML=renderStatus('rejected');return;}
+  if(st==='suspended'){app.innerHTML=renderStatus('suspended');return;}
+  // Approved
+  app.innerHTML=renderApp();
+  bindApp();
+}
+
+// ── Auth ──
+function renderAuth(){
+  const mode=window._authMode||'signin';
+  return`<div class="auth-wrap"><div class="auth-box fade-in">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="font-size:32px;margin-bottom:10px">🚗</div>
+      <div class="syne" style="font-size:26px;font-weight:700;color:var(--gold);letter-spacing:-.02em">Frankly Executive</div>
+      <div style="font-size:12px;color:var(--t2);margin-top:4px">Driver Portal</div>
+    </div>
+    <div id="auth-err" style="display:none;background:var(--rs);border:1px solid var(--red);color:var(--red);padding:10px 14px;border-radius:var(--r2);font-size:12px;margin-bottom:16px"></div>
+    <div class="field"><label class="lbl">Email</label><input class="inp" id="ae" type="email" autocomplete="email" placeholder="your@email.com"></div>
+    <div class="field"><label class="lbl">Password</label><input class="inp" id="ap" type="password" autocomplete="${mode==='signin'?'current-password':'new-password'}" placeholder="••••••••"></div>
+    ${mode==='signup'?`<div class="field"><label class="lbl">Confirm Password</label><input class="inp" id="ap2" type="password" autocomplete="new-password" placeholder="••••••••"></div>`:''}
+    <button class="btn btn-gold" id="auth-btn" style="margin-bottom:12px">${mode==='signin'?'Sign In':'Create Account'}</button>
+    <button class="btn btn-ghost" id="auth-toggle">${mode==='signin'?'New driver? Create account':'Already have an account? Sign in'}</button>
+  </div></div>`;
+}
+function bindAuth(){
+  el('auth-toggle')?.addEventListener('click',()=>{window._authMode=window._authMode==='signup'?'signin':'signup';render();});
+  el('auth-btn')?.addEventListener('click',async()=>{
+    const em=el('ae')?.value?.trim(),pw=el('ap')?.value;
+    if(!em||!pw){showErr('Enter email and password');return;}
+    const mode=window._authMode||'signin';
+    const btn=el('auth-btn');btn.textContent='Please wait…';btn.disabled=true;
+    if(mode==='signup'){
+      const pw2=el('ap2')?.value;
+      if(pw!==pw2){showErr('Passwords do not match');btn.textContent='Create Account';btn.disabled=false;return;}
+      const{error}=await sb.auth.signUp({email:em,password:pw});
+      if(error){showErr(error.message);btn.textContent='Create Account';btn.disabled=false;return;}
+      showToast('Account created — check your email to verify');
+    } else {
+      const{error}=await sb.auth.signInWithPassword({email:em,password:pw});
+      if(error){showErr(error.message);btn.textContent='Sign In';btn.disabled=false;return;}
+    }
+  });
+  el('ap')?.addEventListener('keydown',e=>{if(e.key==='Enter')el('auth-btn')?.click();});
+  const showErr=m=>{const e=el('auth-err');if(e){e.textContent=m;e.style.display='block';}};
+}
+
+// ── Registration ──
+function renderRegister(){
+  const step=S.step;
+  const steps=['Business','Contacts','Driver','Vehicles'];
+  return`<div>
+    <div class="topbar">
+      <div class="topbar-brand">Driver Registration</div>
+      <button onclick="sb.auth.signOut()" style="background:none;border:none;color:var(--t2);font-size:11px;cursor:pointer">Sign Out</button>
+    </div>
+    <div class="page">
+      <div class="step-bar">${steps.map((_,i)=>`<div class="step${i<step?' done':''}"></div>`).join('')}</div>
+      <div style="font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Step ${step} of ${steps.length}</div>
+      <div class="syne" style="font-size:22px;font-weight:700;margin-bottom:20px">${steps[step-1]}</div>
+
+      ${step===1?renderStep1():''}
+      ${step===2?renderStep2():''}
+      ${step===3?renderStep3():''}
+      ${step===4?renderStep4():''}
+
+      <div style="display:flex;gap:10px;margin-top:20px">
+        ${step>1?`<button class="btn btn-ghost" id="reg-back">← Back</button>`:''}
+        ${step<4?`<button class="btn btn-gold" id="reg-next" style="${step===1?'':'flex:1'}">Next →</button>`:''}
+        ${step===4?`<button class="btn btn-gold" id="reg-submit">Submit Application</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderStep1(){
+  return`
+  <div class="field"><label class="lbl">Company Name *</label><input class="inp" id="r-company" value="${g('r-company')}" placeholder="Your company name"></div>
+  <div class="field"><label class="lbl">Business Address</label><input class="inp" id="r-address" value="${g('r-address')}" placeholder="Street address"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="field"><label class="lbl">City</label><input class="inp" id="r-city" value="${g('r-city')}" placeholder="City"></div>
+    <div class="field"><label class="lbl">Postal Code</label><input class="inp" id="r-postal" value="${g('r-postal')}" placeholder="12345"></div>
+  </div>
+  <div class="field"><label class="lbl">Country *</label>
+    <select class="inp" id="r-country">
+      <option value="">Select country…</option>
+      ${COUNTRIES.map(c=>`<option${g('r-country')===c?' selected':''}>${c}</option>`).join('')}
+    </select>
+  </div>
+  <div class="field"><label class="lbl">VAT Number</label><input class="inp" id="r-vat" value="${g('r-vat')}" placeholder="CH-123.456.789"></div>
+  <div class="field"><label class="lbl">Website</label><input class="inp" id="r-website" value="${g('r-website')}" placeholder="https://yourcompany.com"></div>`;
+}
+
+function renderStep2(){
+  return`
+  <div style="font-size:12px;font-weight:600;color:var(--gold);margin-bottom:14px;text-transform:uppercase;letter-spacing:.08em">CEO / Owner</div>
+  <div class="field"><label class="lbl">Full Name</label><input class="inp" id="r-ceo-name" value="${g('r-ceo-name')}" placeholder="Full name"></div>
+  <div class="field"><label class="lbl">Email</label><input class="inp" id="r-ceo-email" type="email" value="${g('r-ceo-email')}" placeholder="ceo@company.com"></div>
+  <div class="field"><label class="lbl">Phone</label><input class="inp" id="r-ceo-phone" type="tel" value="${g('r-ceo-phone')}" placeholder="+41 79 000 0000"></div>
+  <div style="border-top:1px solid var(--b);margin:16px 0"></div>
+  <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:14px;text-transform:uppercase;letter-spacing:.08em">Main Contact</div>
+  <div class="field"><label class="lbl">Full Name *</label><input class="inp" id="r-mc-name" value="${g('r-mc-name')}" placeholder="Contact name"></div>
+  <div class="field"><label class="lbl">Email *</label><input class="inp" id="r-mc-email" type="email" value="${g('r-mc-email')}" placeholder="contact@company.com"></div>
+  <div class="field"><label class="lbl">Phone *</label><input class="inp" id="r-mc-phone" type="tel" value="${g('r-mc-phone')}" placeholder="+41 79 000 0000"></div>
+  <div style="border-top:1px solid var(--b);margin:16px 0"></div>
+  <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:14px;text-transform:uppercase;letter-spacing:.08em">Assistant (optional)</div>
+  <div class="field"><label class="lbl">Name</label><input class="inp" id="r-asst-name" value="${g('r-asst-name')}" placeholder="Assistant name"></div>
+  <div class="field"><label class="lbl">Email</label><input class="inp" id="r-asst-email" type="email" value="${g('r-asst-email')}" placeholder="assistant@company.com"></div>
+  <div class="field"><label class="lbl">Phone</label><input class="inp" id="r-asst-phone" type="tel" value="${g('r-asst-phone')}" placeholder="+41 79 000 0000"></div>`;
+}
+
+function renderStep3(){
+  return`
+  <div class="field"><label class="lbl">Driver Full Name *</label><input class="inp" id="r-driver-name" value="${g('r-driver-name')}" placeholder="Legal full name"></div>
+  <div class="field"><label class="lbl">Driver Email</label><input class="inp" id="r-driver-email" type="email" value="${g('r-driver-email')}" placeholder="driver@company.com"></div>
+  <div class="field"><label class="lbl">Driver Phone</label><input class="inp" id="r-driver-phone" type="tel" value="${g('r-driver-phone')}" placeholder="+41 79 000 0000"></div>
+  <div style="border-top:1px solid var(--b);margin:16px 0"></div>
+  <div class="field"><label class="lbl">Licence Number</label><input class="inp" id="r-licence" value="${g('r-licence')}" placeholder="Licence number"></div>
+  <div class="field"><label class="lbl">Licence Country</label><input class="inp" id="r-lic-country" value="${g('r-lic-country')}" placeholder="Country issued"></div>
+  <div style="border-top:1px solid var(--b);margin:16px 0"></div>
+  <div class="field"><label class="lbl">Operating Area</label><input class="inp" id="r-area" value="${g('r-area')}" placeholder="e.g. Switzerland, Germany"></div>
+  <div class="field"><label class="lbl">Cities</label><input class="inp" id="r-cities" value="${g('r-cities')}" placeholder="e.g. Zurich, Geneva, Basel"></div>
+  <div class="field"><label class="lbl">Languages</label><input class="inp" id="r-languages" value="${g('r-languages')}" placeholder="e.g. English, German, French"></div>`;
+}
+
+function renderStep4(){
+  return`
+  <div style="font-size:12px;color:var(--t2);margin-bottom:16px">Add at least one vehicle. Only approved brands accepted.</div>
+  ${S.vehicles.map((v,i)=>`
+  <div class="card" style="margin-bottom:10px;position:relative">
+    <button onclick="removeVehicle(${i})" style="position:absolute;top:10px;right:10px;background:none;border:none;color:var(--red);font-size:16px;cursor:pointer">✕</button>
+    <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--gold)">Vehicle ${i+1}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label class="lbl">Brand</label><div style="font-size:13px">${v.brand}</div></div>
+      <div><label class="lbl">Model</label><div style="font-size:13px">${v.model}</div></div>
+      <div><label class="lbl">Year</label><div style="font-size:13px">${v.year||'—'}</div></div>
+      <div><label class="lbl">Class</label><div style="font-size:13px">${v.vehicle_class||'—'}</div></div>
+      <div><label class="lbl">Color</label><div style="font-size:13px">${v.color||'—'}</div></div>
+      <div><label class="lbl">Plate</label><div style="font-size:13px">${v.plate||'—'}</div></div>
+    </div>
+  </div>`).join('')}
+  <div class="card" style="margin-bottom:16px">
+    <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.07em">Add Vehicle</div>
+    <div class="field"><label class="lbl">Brand *</label>
+      <select class="inp" id="v-brand">
+        <option value="">Select brand…</option>
+        ${BRANDS.map(b=>`<option>${b}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label class="lbl">Model *</label><input class="inp" id="v-model" placeholder="e.g. S-Class, 7 Series"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Year</label><input class="inp" type="number" id="v-year" placeholder="2023" min="2010" max="2030"></div>
+      <div class="field"><label class="lbl">Seats</label><input class="inp" type="number" id="v-seats" placeholder="4" min="1" max="20"></div>
+    </div>
+    <div class="field"><label class="lbl">Vehicle Class</label>
+      <select class="inp" id="v-class">
+        ${VCLASSES.map(c=>`<option>${c}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Color</label><input class="inp" id="v-color" placeholder="Black"></div>
+      <div class="field"><label class="lbl">Plate</label><input class="inp" id="v-plate" placeholder="ZH 123456"></div>
+    </div>
+    <button class="btn btn-ghost" id="add-vehicle-btn">+ Add This Vehicle</button>
+  </div>
+  ${S.vehicles.length===0?`<div style="text-align:center;padding:12px;background:var(--rs);border-radius:8px;font-size:12px;color:var(--red);margin-bottom:10px">Add at least one vehicle to continue</div>`:''}
+  <div style="background:var(--s2);border-radius:8px;padding:12px;font-size:11px;color:var(--t2);line-height:1.8;margin-bottom:8px">
+    ✓ Approved brands: ${BRANDS.join(', ')}
+  </div>`;
+}
+
+function bindReg(){
+  el('reg-back')?.addEventListener('click',()=>{saveStep();setState({step:S.step-1});});
+  el('reg-next')?.addEventListener('click',()=>{
+    if(S.step===1&&!el('r-company')?.value?.trim()){showToast('Company name is required');return;}
+    if(S.step===1&&!el('r-country')?.value){showToast('Country is required');return;}
+    if(S.step===3&&!el('r-driver-name')?.value?.trim()){showToast('Driver name is required');return;}
+    saveStep();setState({step:S.step+1});
+  });
+  el('add-vehicle-btn')?.addEventListener('click',()=>{
+    const brand=el('v-brand')?.value,model=el('v-model')?.value?.trim();
+    if(!brand||!model){showToast('Brand and model are required');return;}
+    S.vehicles.push({brand,model,year:+(el('v-year')?.value||0)||null,seats:+(el('v-seats')?.value||0)||null,vehicle_class:el('v-class')?.value||null,color:el('v-color')?.value||null,plate:el('v-plate')?.value||null,is_primary:S.vehicles.length===0});
+    render();
+  });
+  el('reg-submit')?.addEventListener('click',submitReg);
+}
+window.removeVehicle=function(i){S.vehicles.splice(i,1);render();};
+
+async function submitReg(){
+  saveStep();
+  const company=g('r-company'),driver=g('r-driver-name');
+  if(!company){showToast('Company name required — go back to Step 1');return;}
+  if(!driver){showToast('Driver name required — go back to Step 3');return;}
+  if(S.vehicles.length===0){showToast('Add at least one vehicle');return;}
+  const btn=el('reg-submit');if(btn){btn.textContent='Submitting…';btn.disabled=true;}
+  // Country code lookup
+  const ccMap={'Switzerland':'CH','Germany':'DE','France':'FR','Italy':'IT','Austria':'AT','United Kingdom':'GB','Spain':'ES','Portugal':'PT','Netherlands':'NL','Belgium':'BE','Luxembourg':'LU','United States':'US','United Arab Emirates':'AE','Saudi Arabia':'SA','Qatar':'QA','Japan':'JP','Singapore':'SG','Australia':'AU','Canada':'CA'};
+  const country=g('r-country');
+  const row={
+    user_id:S.user.id,status:'pending',
+    company_name:company,company_address:g('r-address'),company_city:g('r-city'),
+    company_country:country,company_country_code:ccMap[country]||'',
+    company_postal:g('r-postal'),vat_number:g('r-vat'),website:g('r-website'),
+    ceo_name:g('r-ceo-name'),ceo_email:g('r-ceo-email'),ceo_phone:g('r-ceo-phone'),
+    assistant_name:g('r-asst-name'),assistant_email:g('r-asst-email'),assistant_phone:g('r-asst-phone'),
+    main_contact_name:g('r-mc-name'),main_contact_email:g('r-mc-email'),main_contact_phone:g('r-mc-phone'),
+    driver_name:driver,driver_email:g('r-driver-email'),driver_phone:g('r-driver-phone'),
+    driver_licence:g('r-licence'),driver_licence_country:g('r-lic-country'),
+    operating_area:g('r-area'),operating_cities:g('r-cities'),languages:g('r-languages'),
+  };
+  try{
+    const{data:profile,error}=await sb.from('driver_profiles').insert(row).select().single();
+    if(error){console.error(error);if(btn){btn.textContent='Submit Application';btn.disabled=false;}showToast('Error: '+error.message);return;}
+    if(S.vehicles.length>0){
+      const vrows=S.vehicles.map(v=>({...v,driver_profile_id:profile.id,user_id:S.user.id}));
+      const{error:ve}=await sb.from('driver_vehicles').insert(vrows);
+      if(ve)console.warn('Vehicle insert warning:',ve.message);
+    }
+    await sb.from('notifications').insert({type:'new_driver_application',message:'New driver application: '+company+' — '+driver}).catch(()=>{});
+    S.vehicles=[];S.regData={};S.step=1;
+    await loadProfile();render();
+    showToast('Application submitted! We will review it shortly.');
+  }catch(e){
+    console.error(e);if(btn){btn.textContent='Submit Application';btn.disabled=false;}
+    showToast('Unexpected error: '+e.message);
+  }
+}
+
+// ── Status screens ──
+function renderStatus(status){
+  const msgs={
+    pending:{icon:'⏳',title:'Application Under Review',color:'var(--blue)',msg:'Your application has been submitted and is being reviewed by our team. We will notify you once a decision has been made.',badge:'Pending Review'},
+    rejected:{icon:'❌',title:'Application Not Approved',color:'var(--red)',msg:(S.profile?.rejection_reason?'Reason: '+S.profile.rejection_reason+'\n\n':'')+'Please contact us if you have any questions.',badge:'Not Approved'},
+    suspended:{icon:'⚠️',title:'Account Suspended',color:'var(--orange)',msg:'Your account has been temporarily suspended. Please contact our team for more information.',badge:'Suspended'},
+  };
+  const m=msgs[status];
+  return`<div>
+    <div class="topbar"><div class="topbar-brand">Frankly Executive</div><button onclick="sb.auth.signOut()" style="background:none;border:none;color:var(--t2);font-size:11px;cursor:pointer">Sign Out</button></div>
+    <div style="min-height:calc(100vh - 57px);display:flex;align-items:center;justify-content:center;padding:24px">
+      <div style="text-align:center;max-width:360px">
+        <div style="font-size:52px;margin-bottom:16px">${m.icon}</div>
+        <span class="badge badge-${status}" style="margin-bottom:16px;display:inline-block">${m.badge}</span>
+        <div class="syne" style="font-size:22px;font-weight:700;margin-bottom:12px;color:${m.color}">${m.title}</div>
+        <div style="font-size:13px;color:var(--t2);line-height:1.7;white-space:pre-line">${m.msg}</div>
+        <button onclick="sb.auth.signOut()" class="btn btn-ghost" style="margin-top:24px;width:auto;padding:10px 24px">Sign Out</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Main App (approved driver) ──
+function renderApp(){
+  const tabs=[['rides','🚗 Available'],['myrides','📋 My Rides'],['profile','👤 Profile']];
+  return`<div>
+    <div class="topbar">
+      <div>
+        <div class="topbar-brand">Frankly Executive</div>
+        <div style="font-size:10px;color:var(--t2);margin-top:1px">${S.profile?.driver_name||''}</div>
+      </div>
+      <span class="badge badge-approved">Active</span>
+    </div>
+    <div class="page fade-in">
+      ${S.tab==='rides'?renderAvailableRides():''}
+      ${S.tab==='myrides'?renderMyRides():''}
+      ${S.tab==='profile'?renderProfile():''}
+    </div>
+    <div class="bottom-nav">
+      ${tabs.map(([k,l])=>`<button class="bnav-btn${S.tab===k?' active':''}" onclick="setState({tab:'${k}'})">
+        <div class="bnav-icon">${l.split(' ')[0]}</div>
+        <div>${l.split(' ')[1]}</div>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderAvailableRides(){
+  if(!S.rides.length)return`<div style="text-align:center;padding:60px 20px">
+    <div style="font-size:40px;margin-bottom:14px">🔍</div>
+    <div class="syne" style="font-size:18px;font-weight:700;margin-bottom:8px">No Available Rides</div>
+    <div style="font-size:13px;color:var(--t2)">Available rides will appear here in real time</div>
+  </div>`;
+  return`
+  <div class="syne" style="font-size:20px;font-weight:700;margin-bottom:4px">Available Rides</div>
+  <div style="font-size:12px;color:var(--t2);margin-bottom:16px">${S.rides.length} ride${S.rides.length!==1?'s':''} available · First to accept wins</div>
+  ${S.rides.map(r=>`
+  <div class="ride-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+      <div>
+        <div style="font-size:15px;font-weight:700">${r.customer_name}</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">${r.date}${r.pickup_time?' · '+r.pickup_time:''}</div>
+      </div>
+      <div style="font-size:18px;font-weight:800;color:var(--gold)">${r.currency} ${r.value}</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+      <div style="flex:1">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:2px">FROM</div>
+        <div style="font-size:13px;font-weight:500">${r.from_location}</div>
+      </div>
+      <div style="color:var(--gold);font-size:18px">→</div>
+      <div style="flex:1;text-align:right">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:2px">TO</div>
+        <div style="font-size:13px;font-weight:500">${r.to_location}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;font-size:11px;color:var(--t2);margin-bottom:12px;flex-wrap:wrap">
+      ${r.car_type?`<span>🚗 ${r.car_type}</span>`:''}
+      ${r.pax?`<span>👥 ${r.pax} pax</span>`:''}
+      ${r.luggage?`<span>🧳 ${r.luggage} bags</span>`:''}
+    </div>
+    <button class="btn btn-gold" onclick="acceptRide('${r.id}')">Accept Ride</button>
+  </div>`).join('')}`;
+}
+
+function renderMyRides(){
+  if(!S.myRides.length)return`<div style="text-align:center;padding:60px 20px">
+    <div style="font-size:40px;margin-bottom:14px">📋</div>
+    <div class="syne" style="font-size:18px;font-weight:700;margin-bottom:8px">No Rides Yet</div>
+    <div style="font-size:13px;color:var(--t2)">Accepted rides will appear here</div>
+  </div>`;
+
+  const statusColors={'pending':'var(--t2)','On My Way':'var(--blue)','On Board':'var(--orange)','Completed':'var(--green)'};
+  return`
+  <div class="syne" style="font-size:20px;font-weight:700;margin-bottom:16px">My Rides</div>
+  ${S.myRides.map(r=>`
+  <div class="ride-card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+      <div>
+        <div style="font-size:14px;font-weight:700">${r.customer_name}</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">${r.date}${r.pickup_time?' · '+r.pickup_time:''}</div>
+      </div>
+      <span class="status-pill" style="background:${statusColors[r.driver_status]||'var(--t2)'}20;color:${statusColors[r.driver_status]||'var(--t2)'}">${r.driver_status||'Pending'}</span>
+    </div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px">${r.from_location} → ${r.to_location}</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <a href="https://maps.apple.com/?daddr=${encodeURIComponent(r.to_location)}" target="_blank" class="btn btn-ghost btn-sm btn-inline" style="text-decoration:none;font-size:11px">🍎 Apple Maps</a>
+      <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.to_location)}" target="_blank" class="btn btn-ghost btn-sm btn-inline" style="text-decoration:none;font-size:11px">🗺 Google Maps</a>
+    </div>
+    ${r.driver_status!=='Completed'?`
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${r.driver_status==='pending'||!r.driver_status?`<button class="btn btn-gold" onclick="updateRideStatus('${r.id}','On My Way')" style="flex:1;min-height:40px">On My Way</button>`:''}
+      ${r.driver_status==='On My Way'?`<button class="btn btn-gold" onclick="updateRideStatus('${r.id}','On Board')" style="flex:1;min-height:40px;background:var(--orange)">Passenger On Board</button>`:''}
+      ${r.driver_status==='On Board'?`<button class="btn btn-green" onclick="updateRideStatus('${r.id}','Completed')" style="flex:1;min-height:40px">Complete Ride ✓</button>`:''}
+    </div>`:'<div style="font-size:12px;color:var(--green);font-weight:600;text-align:center">✓ Completed</div>'}
+  </div>`).join('')}`;
+}
+
+function renderProfile(){
+  const p=S.profile;
+  return`
+  <div class="syne" style="font-size:20px;font-weight:700;margin-bottom:16px">My Profile</div>
+  <div class="card" style="margin-bottom:12px">
+    <div style="font-size:12px;font-weight:600;color:var(--gold);margin-bottom:10px;text-transform:uppercase;letter-spacing:.07em">Company</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px">${p.company_name}</div>
+    <div style="font-size:12px;color:var(--t2);line-height:1.8">
+      ${p.company_city?`📍 ${p.company_city}, ${p.company_country}`:''}
+      ${p.vat_number?`<div>VAT: ${p.vat_number}</div>`:''}
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:12px">
+    <div style="font-size:12px;font-weight:600;color:var(--gold);margin-bottom:10px;text-transform:uppercase;letter-spacing:.07em">Driver</div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:4px">${p.driver_name}</div>
+    <div style="font-size:12px;color:var(--t2);line-height:1.8">
+      ${p.driver_phone?`📞 ${p.driver_phone}`:''}<br>
+      ${p.operating_cities?`🏙 ${p.operating_cities}`:''}
+    </div>
+  </div>
+  <button onclick="sb.auth.signOut()" class="btn btn-ghost" style="margin-top:8px">Sign Out</button>`;
+}
+
+// ── Actions ──
+window.acceptRide=async function(id){
+  const{error}=await sb.from('bookings').update({dispatch_status:'accepted',accepted_by:S.user.id,accepted_at:new Date().toISOString(),driver_status:'pending'}).eq('id',id).eq('dispatch_status','available');
+  if(error){showToast('Could not accept — ride may already be taken');return;}
+  showToast('Ride accepted!');await loadRides();render();
+};
+window.updateRideStatus=async function(id,status){
+  await sb.from('bookings').update({driver_status:status}).eq('id',id).eq('accepted_by',S.user.id);
+  showToast(status==='Completed'?'Ride completed!':'Status updated');
+  await loadRides();render();
+};
+
+function bindApp(){
+  // Realtime for available rides
+  sb.channel('driver-rides')
+    .on('postgres_changes',{event:'*',schema:'public',table:'bookings'},async()=>{await loadRides();render();})
+    .subscribe();
+}
+
+// ── Init ──
+async function init(){
+  const t=localStorage.getItem('fe_driver_theme')||'dark';
+  S.theme=t;document.body.dataset.theme=t;
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    if(session?.user){
+      S.user=session.user;
+      await loadProfile();
+      if(S.profile?.status==='approved')await loadRides();
+    }
+  }catch(e){console.error(e);}
+  S.loading=false;render();
+  sb.auth.onAuthStateChange(async(ev,sess)=>{
+    if(ev==='SIGNED_IN'&&sess?.user){
+      S.user=sess.user;S.loading=true;render();
+      await loadProfile();
+      if(S.profile?.status==='approved')await loadRides();
+      S.loading=false;render();
+    }
+    if(ev==='SIGNED_OUT'){S.user=null;S.profile=null;S.rides=[];S.myRides=[];render();}
+  });
+}
+init();
+</script>
+</body>
+</html>

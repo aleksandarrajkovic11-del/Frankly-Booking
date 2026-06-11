@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Frankly Executive — Booking Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+input,select,textarea,button{font-family:'Inter',sans-serif;-webkit-appearance:none}
+:root{
+  --bg:#09090b;--surface:#0f0f12;--surface2:#141418;--surface3:#1e1e24;
+  --border:#1f1f26;--border2:#2a2a35;
+  --gold:#e4b44a;--gold-s:#e4b44a20;--green:#3ecf6e;--green-s:#3ecf6e18;
+  --blue:#60a5fa;--blue-s:#60a5fa18;--red:#f87171;--red-s:#f8717118;
+  --text:#f4f4f5;--text2:#71717a;--text3:#3f3f46;
+  --inp:#0f0f12;--inp-b:#27272a;
+  --r:10px;--r2:6px;
+}
+[data-theme=light]{
+  --bg:#fafafa;--surface:#fff;--surface2:#f4f4f5;--surface3:#e4e4e7;
+  --border:#e4e4e7;--border2:#d4d4d8;
+  --gold:#92650a;--gold-s:#92650a12;--green:#16a34a;--green-s:#16a34a10;
+  --blue:#2563eb;--blue-s:#2563eb10;--red:#dc2626;--red-s:#dc262610;
+  --text:#09090b;--text2:#71717a;--text3:#a1a1aa;
+  --inp:#fff;--inp-b:#e4e4e7;
+}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.syne{font-family:'Syne',sans-serif}
+/* Layout */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:-.02em}
+.brand-sub{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.14em;margin-bottom:2px}
+.kpis{display:flex;gap:20px;flex-wrap:wrap}
+.kpi{display:flex;flex-direction:column}
+.kpi-val{font-size:14px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.kpi-lbl{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-top:1px}
+.header-right{display:flex;gap:8px;align-items:center}
+.nav{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;z-index:99;overflow-x:auto}
+.nav::-webkit-scrollbar{display:none}
+.nav-inner{max-width:1400px;margin:0 auto;display:flex;padding:0 20px}
+.nav-btn{height:44px;padding:0 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s}
+.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:600}
+.page{max-width:1400px;margin:0 auto;padding:20px 20px 80px}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.card-sm{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:12px}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:none;border-radius:var(--r2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:36px;transition:all .15s}
+.btn-gold{background:var(--gold);color:#000}.btn-gold:hover{filter:brightness(1.08)}
+.btn-ghost{background:none;border:1px solid var(--border2);color:var(--text2)}.btn-ghost:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-s)}
+.btn-red{background:none;border:1px solid var(--red-s);color:var(--red)}.btn-red:hover{background:var(--red-s)}
+.btn-sm{padding:5px 10px;font-size:11px;min-height:28px}
+.btn-xs{padding:3px 8px;font-size:10px;min-height:24px}
+/* Inputs */
+.inp{background:var(--inp);border:1px solid var(--inp-b);color:var(--text);padding:9px 12px;font-size:14px;border-radius:var(--r2);width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-s)}
+.inp::placeholder{color:var(--text3)}
+.inp-sm{padding:7px 10px;font-size:14px}
+select.inp option{background:var(--surface);color:var(--text)}
+.lbl{display:block;font-size:11px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.field{margin-bottom:14px}
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-confirmed{background:var(--gold-s);color:var(--gold)}
+.badge-completed{background:var(--green-s);color:var(--green)}
+.badge-cancelled{background:var(--red-s);color:var(--red)}
+.badge-pending{background:var(--blue-s);color:var(--blue)}
+/* Grid */
+.g2{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+/* Bars */
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bar-lbl{width:90px;font-size:11px;color:var(--text2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.bar-track{flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.bar-val{font-size:11px;font-weight:600;min-width:50px;text-align:right;flex-shrink:0}
+/* Table */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+.tbl th{padding:8px 10px;font-size:10px;font-weight:600;color:var(--text2);text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2)}
+/* Booking row */
+.brow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--border);cursor:default;transition:background .12s}
+.brow:hover{background:var(--surface2)}
+.brow:last-child{border-bottom:none}
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:24px 20px 36px;width:100%;max-width:540px;max-height:88vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px}
+/* Auth */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-box{width:100%;max-width:360px}
+/* Spinner */
+.spinner{width:24px;height:24px;border:2.5px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:12px;font-weight:600;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.fade-in{animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Margin preview */
+.margin-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:12px;margin-top:4px}
+/* Responsive */
+@media(max-width:640px){
+  .page{padding:12px 12px 80px}
+  .kpis{display:none}
+  .g2,.g3,.gform{grid-template-columns:1fr}
+  .nav{top:52px}
+}
+@media(min-width:641px){.nav{top:57px}}
+</style>
+</head>
+<body data-theme="dark">
+<div id="app"></div>
+<script>
+const SB_URL='https://wlslpskqshmtmmyncvje.supabase.co';
+const SB_KEY='sb_publishable_MJPzeRksslCmMHU-hpQblA_uBqQaQ6V';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+// ── State ──
+let S={user:null,loading:true,tab:'dashboard',bookings:[],clients:[],partners:[],theme:'dark',modal:null};
+
+// ── Helpers ──
+const el=id=>document.getElementById(id);
+const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const fmtCur=(v,c)=>{const s={EUR:'€',CHF:'CHF ',USD:'$'};return(s[c]||c)+Number(v||0).toLocaleString('en-CH',{minimumFractionDigits:0,maximumFractionDigits:0})};
+const CURRENCIES=['EUR','CHF','USD'];
+const VEHICLES=['Business Class','First Class','SUV','Van','Sprinter','Limousine'];
+const STATUS=['Confirmed','Completed','Cancelled','No Show'];
+
+function setState(p){Object.assign(S,p);render();}
+function showToast(msg,dur=2800){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),dur);
+}
+
+// ── Data ──
+async function loadAll(){
+  const[bk,cl,pt]=await Promise.all([
+    sb.from('bookings').select('*').eq('user_id',S.user.id).order('date',{ascending:false}),
+    sb.from('clients').select('*').eq('user_id',S.user.id).order('name'),
+    sb.from('partners').select('*').eq('user_id',S.user.id).order('name'),
+  ]);
+  S.bookings=bk.data||[];S.clients=cl.data||[];S.partners=pt.data||[];
+  render();
+}
+
+// ── Render ──
+function render(){
+  const app=el('app');if(!app)return;
+  if(!S.user){app.innerHTML=renderAuth();bindAuth();return;}
+  if(S.loading){app.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)"><div class="spinner"></div></div>';return;}
+  app.innerHTML=renderShell();
+  bindAll();
+  if(S.modal)bindModal();
+}
+
+function renderShell(){
+  const bks=S.bookings;
+  // Per-currency stats
+  const stats={};CURRENCIES.forEach(c=>{const cb=bks.filter(b=>b.currency===c);if(!cb.length)return;stats[c]={gross:cb.reduce((s,b)=>s+(+b.value||0),0),cost:cb.reduce((s,b)=>s+(+b.partner_cost||0),0)};stats[c].net=stats[c].gross-stats[c].cost;});
+  const kpiHtml=Object.entries(stats).map(([c,v])=>`
+    <div class="kpi"><div class="kpi-val" style="color:var(--gold)">${fmtCur(v.gross,c)}</div><div class="kpi-lbl">Gross ${c}</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">${fmtCur(v.net,c)}</div><div class="kpi-lbl">Net ${c}</div></div>
+  `).join('');
+
+  const tabs=[['dashboard','Dashboard'],['bookings','Bookings'],['log','Log New'],['clients','Clients'],['partners','Partners']];
+  return `
+  <div class="header">
+    <div class="header-inner">
+      <div><div class="brand-sub">Frankly Executive</div><div class="brand">Booking Intelligence</div></div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-val">${bks.length}</div><div class="kpi-lbl">Bookings</div></div>
+        ${kpiHtml}
+      </div>
+      <div class="header-right">
+        <button class="btn btn-ghost btn-sm" id="theme-btn">${S.theme==='dark'?'☀':'☾'}</button>
+        <button class="btn btn-ghost btn-sm" id="signout-btn">Sign Out</button>
+      </div>
+    </div>
+  </div>
+  <div class="nav"><div class="nav-inner">${tabs.map(([k,l])=>`<button class="nav-btn${S.tab===k?' active':''}" data-tab="${k}">${l}</button>`).join('')}</div></div>
+  <div class="page fade-in">
+    ${S.tab==='dashboard'?renderDashboard():''}
+    ${S.tab==='bookings'?renderBookings():''}
+    ${S.tab==='log'?renderLog():''}
+    ${S.tab==='clients'?renderClients():''}
+    ${S.tab==='partners'?renderPartnersTab():''}
+  </div>
+  ${S.modal?renderModal():''}`;
+}
+
+// ── Dashboard ──
+function renderDashboard(){
+  const bks=S.bookings;
+  const byVehicle={};bks.forEach(b=>{const v=b.car_type||'Unknown';byVehicle[v]=(byVehicle[v]||0)+1;});
+  const sorted=Object.entries(byVehicle).sort((a,b)=>b[1]-a[1]);
+  const maxV=sorted[0]?.[1]||1;
+
+  const byMonth={};bks.forEach(b=>{const m=b.date?.slice(0,7);if(m)byMonth[m]=(byMonth[m]||0)+1;});
+  const months=Object.entries(byMonth).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);
+  const maxM=months[0]?Math.max(...months.map(m=>m[1])):1;
+
+  const completed=bks.filter(b=>b.status==='Completed').length;
+  const pending=bks.filter(b=>b.dispatch_status==='available'||b.dispatch_status==='accepted').length;
+
+  // Period table
+  const now=new Date();
+  const periods=['This Week','This Month','This Quarter','This Year'];
+  function inPeriod(date,p){
+    const d=new Date(date+'T12:00:00');
+    if(p==='This Week'){const s=new Date(now);s.setDate(now.getDate()-now.getDay());return d>=s;}
+    if(p==='This Month')return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();
+    if(p==='This Quarter'){const q=Math.floor(now.getMonth()/3);const dm=now.getMonth()-q*3;const s=new Date(now.getFullYear(),q*3,1);return d>=s;}
+    if(p==='This Year')return d.getFullYear()===now.getFullYear();
+    return false;
+  }
+
+  return `
+  <div class="g2" style="margin-bottom:16px">
+    <div class="card"><div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Total Bookings</div><div class="syne" style="font-size:32px;font-weight:800;color:var(--gold)">${bks.length}</div><div style="font-size:11px;color:var(--text2);margin-top:4px">${completed} completed · ${pending} dispatched</div></div>
+    ${Object.entries(CURRENCIES.reduce((acc,c)=>{const cb=bks.filter(b=>b.currency===c);if(cb.length){acc[c]={g:cb.reduce((s,b)=>s+(+b.value||0),0),n:cb.reduce((s,b)=>s+(+b.value||0)-(+b.partner_cost||0),0)};}return acc;},{})).map(([c,v])=>`
+    <div class="card"><div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Revenue ${c}</div><div class="syne" style="font-size:28px;font-weight:800;color:var(--gold)">${fmtCur(v.g,c)}</div><div style="font-size:11px;color:var(--green);margin-top:4px">Net: ${fmtCur(v.n,c)}</div></div>`).join('')}
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+    <div class="card">
+      <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:14px">By Vehicle Class</div>
+      ${sorted.map(([v,n])=>`<div class="bar-row"><div class="bar-lbl">${v}</div><div class="bar-track"><div class="bar-fill" style="width:${(n/maxV*100).toFixed(1)}%;background:var(--gold)"></div></div><div class="bar-val">${n}</div></div>`).join('')||'<div style="color:var(--text2);font-size:12px">No bookings yet</div>'}
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:14px">Monthly Trend</div>
+      ${months.map(([m,n])=>`<div class="bar-row"><div class="bar-lbl">${m}</div><div class="bar-track"><div class="bar-fill" style="width:${(n/maxM*100).toFixed(1)}%;background:var(--blue)"></div></div><div class="bar-val">${n}</div></div>`).join('')||'<div style="color:var(--text2);font-size:12px">No data yet</div>'}
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div style="font-size:12px;font-weight:600;color:var(--text)">Period Breakdown</div>
+      <button class="btn btn-ghost btn-sm" id="dash-export-btn">↓ Export Report</button>
+    </div>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Period</th><th>Bookings</th>${CURRENCIES.map(c=>`<th>Gross ${c}</th><th>Cost ${c}</th><th>Net ${c}</th>`).join('')}</tr></thead>
+      <tbody>
+      ${periods.map(p=>{
+        const pb=bks.filter(b=>inPeriod(b.date,p));
+        return `<tr><td style="font-weight:500">${p}</td><td>${pb.length}</td>${CURRENCIES.map(c=>{const cb=pb.filter(b=>b.currency===c);const g=cb.reduce((s,b)=>s+(+b.value||0),0);const co=cb.reduce((s,b)=>s+(+b.partner_cost||0),0);return`<td>${cb.length?fmtCur(g,c):'—'}</td><td style="color:var(--red)">${cb.length?fmtCur(co,c):'—'}</td><td style="color:var(--green)">${cb.length?fmtCur(g-co,c):'—'}</td>`;}).join('')}</tr>`;
+      }).join('')}
+      </tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+// ── Bookings ──
+function renderBookings(){
+  const search=(window._bSearch||'').toLowerCase();
+  const status=window._bStatus||'all';
+  const period=window._bPeriod||'all';
+  let bks=[...S.bookings];
+  if(search)bks=bks.filter(b=>(b.customer_name||'').toLowerCase().includes(search)||(b.from_location||'').toLowerCase().includes(search)||(b.to_location||'').toLowerCase().includes(search));
+  if(status!=='all')bks=bks.filter(b=>b.status===status);
+  if(period==='week'){const s=new Date();s.setDate(s.getDate()-7);bks=bks.filter(b=>new Date(b.date)>=s);}
+  if(period==='month'){const s=new Date();s.setMonth(s.getMonth()-1);bks=bks.filter(b=>new Date(b.date)>=s);}
+
+  return `
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center">
+    <input class="inp inp-sm" id="bk-search" placeholder="Search…" value="${window._bSearch||''}" style="max-width:220px">
+    <select class="inp inp-sm" id="bk-status" style="max-width:140px">${['all',...STATUS].map(s=>`<option value="${s}"${status===s?' selected':''}>${s==='all'?'All Status':s}</option>`).join('')}</select>
+    <select class="inp inp-sm" id="bk-period" style="max-width:130px"><option value="all"${period==='all'?' selected':''}>All Time</option><option value="week"${period==='week'?' selected':''}>This Week</option><option value="month"${period==='month'?' selected':''}>This Month</option></select>
+    <button class="btn btn-ghost btn-sm" id="bk-export">↓ Export</button>
+    <button class="btn btn-gold btn-sm" data-tab="log" style="margin-left:auto">+ New Booking</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    ${bks.length===0?`<div style="padding:32px;text-align:center;color:var(--text2)">No bookings found</div>`:''}
+    ${bks.map(b=>renderBookingRow(b)).join('')}
+  </div>`;
+}
+
+function renderBookingRow(b){
+  const dispatch={draft:'',available:'<span style="font-size:9px;padding:2px 7px;border-radius:10px;background:var(--blue-s);color:var(--blue)">Dispatched</span>',accepted:'<span style="font-size:9px;padding:2px 7px;border-radius:10px;background:var(--green-s);color:var(--green)">Accepted</span>'};
+  return `<div class="brow">
+    <div style="min-width:90px"><div style="font-size:11px;color:var(--text2)">${fmtDate(b.date)}</div><div style="font-size:10px;color:var(--text3);margin-top:2px">${b.pickup_time||''}</div></div>
+    <div style="flex:1;min-width:140px"><div style="font-size:13px;font-weight:600;color:var(--text)">${b.customer_name}</div><div style="font-size:11px;color:var(--text2);margin-top:2px">${b.from_location} → ${b.to_location}</div></div>
+    <div style="min-width:100px"><div style="font-size:11px;color:var(--text2)">${b.car_type||'—'}</div><div style="font-size:10px;color:var(--text3)">${b.pax||1} pax · ${b.luggage||0} bags</div></div>
+    <div style="min-width:90px;text-align:right"><div style="font-size:13px;font-weight:700;color:var(--gold)">${fmtCur(b.value,b.currency)}</div>${+b.partner_cost>0?`<div style="font-size:10px;color:var(--red)">-${fmtCur(b.partner_cost,b.currency)}</div>`:''}</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto">
+      <span class="badge badge-${(b.status||'confirmed').toLowerCase()}">${b.status}</span>
+      ${dispatch[b.dispatch_status]||''}
+      ${b.dispatch_status==='draft'?`<button class="btn btn-ghost btn-xs" onclick="dispatch('${b.id}')">Dispatch</button>`:''}
+      <button class="btn btn-ghost btn-xs" onclick="editBooking('${b.id}')">Edit</button>
+      <button class="btn btn-xs" style="background:none;border:1px solid var(--border2);color:var(--text2);font-size:9px" onclick="deleteBooking('${b.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+// ── Log New ──
+function renderLog(){
+  const edit=window._editBooking;
+  const f=edit||{date:new Date().toISOString().slice(0,10),currency:'EUR',pax:1,luggage:0,status:'Confirmed'};
+  // Margin preview
+  const val=+f.value||0,cost=+f.partner_cost||0,comm=+f.partner_commission||0;
+  const partnerPay=cost>0?cost:(comm>0?Math.round(val*comm/100*100)/100:0);
+  const net=val-partnerPay;
+  const margin=val>0?((net/val)*100).toFixed(1):0;
+
+  return `
+  <div style="max-width:700px">
+  <div class="syne" style="font-size:20px;font-weight:700;margin-bottom:16px;color:var(--text)">${edit?'Edit Booking':'Log New Booking'}</div>
+  <div class="card">
+    <div class="gform">
+      <div class="field"><label class="lbl">Date *</label><input class="inp inp-sm" type="date" id="lf-date" value="${f.date||''}"></div>
+      <div class="field"><label class="lbl">Pickup Time</label><input class="inp inp-sm" type="time" id="lf-time" value="${f.pickup_time||''}"></div>
+      <div class="field"><label class="lbl">Customer *</label>
+        <input class="inp inp-sm" id="lf-customer" value="${f.customer_name||''}" placeholder="Customer name" list="client-list">
+        <datalist id="client-list">${S.clients.map(c=>`<option value="${c.name}">`).join('')}</datalist>
+      </div>
+      <div class="field"><label class="lbl">Vehicle Class</label><select class="inp inp-sm" id="lf-car">${VEHICLES.map(v=>`<option${f.car_type===v?' selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl">From *</label><input class="inp inp-sm" id="lf-from" value="${f.from_location||''}" placeholder="Pickup location"></div>
+      <div class="field"><label class="lbl">To *</label><input class="inp inp-sm" id="lf-to" value="${f.to_location||''}" placeholder="Drop-off location"></div>
+      <div class="field"><label class="lbl">Passengers</label><input class="inp inp-sm" type="number" id="lf-pax" value="${f.pax||1}" min="1" max="99"></div>
+      <div class="field"><label class="lbl">Luggage pieces</label><input class="inp inp-sm" type="number" id="lf-luggage" value="${f.luggage||0}" min="0"></div>
+      <div class="field"><label class="lbl">Value *</label>
+        <div style="display:flex;gap:6px">
+          <input class="inp inp-sm" type="number" id="lf-value" value="${f.value||''}" placeholder="0" style="flex:1" min="0">
+          <select class="inp inp-sm" id="lf-currency" style="width:80px">${CURRENCIES.map(c=>`<option${f.currency===c?' selected':''}>${c}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Status</label><select class="inp inp-sm" id="lf-status">${STATUS.map(s=>`<option${f.status===s?' selected':''}>${s}</option>`).join('')}</select></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="lbl">Notes</label>
+      <textarea class="inp" id="lf-notes" rows="2" placeholder="Optional notes">${f.notes||''}</textarea>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Partner</div>
+      <div class="gform">
+        <div class="field"><label class="lbl">Partner</label>
+          <select class="inp inp-sm" id="lf-partner">
+            <option value="">No partner</option>
+            ${S.partners.map(p=>`<option value="${p.id}" data-comm="${p.default_commission}"${f.partner_id===p.id?' selected':''}>${p.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label class="lbl">Commission %</label><input class="inp inp-sm" type="number" id="lf-comm" value="${f.partner_commission||0}" min="0" max="100" placeholder="0"></div>
+        <div class="field"><label class="lbl">Direct Partner Cost</label><input class="inp inp-sm" type="number" id="lf-pcost" value="${f.partner_cost||''}" placeholder="Override commission" min="0"></div>
+      </div>
+    </div>
+
+    <div class="margin-box" id="margin-preview">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--text2)">Gross Revenue</span><span style="font-weight:600;color:var(--gold)">${fmtCur(val,f.currency||'EUR')}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--text2)">Partner Cost</span><span style="font-weight:600;color:var(--red)">-${fmtCur(partnerPay,f.currency||'EUR')}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--border);padding-top:8px;margin-top:8px"><span style="font-weight:600">Net Profit</span><span style="font-weight:700;color:var(--green)">${fmtCur(net,f.currency||'EUR')} <span style="font-size:10px;color:var(--text2)">(${margin}%)</span></span></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-gold" id="lf-save" style="flex:1">${edit?'Update Booking':'Save Booking'}</button>
+      ${edit?'<button class="btn btn-ghost" id="lf-cancel">Cancel</button>':''}
+    </div>
+  </div>
+  </div>`;
+}
+
+// ── Clients ──
+function renderClients(){
+  const search=(window._cSearch||'').toLowerCase();
+  const cls=search?S.clients.filter(c=>c.name.toLowerCase().includes(search)||( c.company||'').toLowerCase().includes(search)):S.clients;
+  return `
+  <div style="display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start;flex-wrap:wrap">
+    <div class="card">
+      <div class="syne" style="font-size:16px;font-weight:700;color:var(--gold);margin-bottom:14px">${window._editClient?'Edit Client':'Add Client'}</div>
+      <div class="field"><label class="lbl">Name *</label><input class="inp inp-sm" id="cf-name" value="${(window._editClient?.name)||''}"></div>
+      <div class="field"><label class="lbl">Company</label><input class="inp inp-sm" id="cf-company" value="${(window._editClient?.company)||''}"></div>
+      <div class="field"><label class="lbl">Email</label><input class="inp inp-sm" type="email" id="cf-email" value="${(window._editClient?.email)||''}"></div>
+      <div class="field"><label class="lbl">Phone</label><input class="inp inp-sm" id="cf-phone" value="${(window._editClient?.phone)||''}"></div>
+      <div class="gform" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label class="lbl">City</label><input class="inp inp-sm" id="cf-city" value="${(window._editClient?.city)||''}"></div>
+        <div class="field"><label class="lbl">Country</label><input class="inp inp-sm" id="cf-country" value="${(window._editClient?.country)||''}"></div>
+      </div>
+      <div class="field"><label class="lbl">Preferred Currency</label><select class="inp inp-sm" id="cf-currency">${CURRENCIES.map(c=>`<option${(window._editClient?.preferred_currency||'EUR')===c?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl">Notes</label><textarea class="inp inp-sm" id="cf-notes" rows="2">${(window._editClient?.notes)||''}</textarea></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-gold" id="client-save" style="flex:1">${window._editClient?'Update':'Add Client'}</button>
+        ${window._editClient?'<button class="btn btn-ghost" id="client-cancel">Cancel</button>':''}
+      </div>
+    </div>
+    <div>
+      <input class="inp inp-sm" id="client-search" placeholder="Search clients…" value="${window._cSearch||''}" style="margin-bottom:12px">
+      ${cls.length===0?'<div class="card" style="text-align:center;padding:32px;color:var(--text2)">No clients yet</div>':''}
+      ${cls.map(c=>{
+        const cb=S.bookings.filter(b=>b.customer_name===c.name);
+        return`<div class="card-sm" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div><div style="font-size:13px;font-weight:600">${c.name}</div>
+          ${c.company?`<div style="font-size:10px;color:var(--text2)">${c.company}</div>`:''}
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">${cb.length} booking${cb.length!==1?'s':''}</div></div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button class="btn btn-xs btn-ghost" onclick="editClient('${c.id}')">Edit</button>
+            <button class="btn btn-xs btn-red" onclick="deleteClient('${c.id}','${c.name.replace(/'/g,"\\'")}')">Del</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+// ── Partners Tab ──
+function renderPartnersTab(){
+  return `
+  <div style="display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start">
+    <div class="card">
+      <div class="syne" style="font-size:16px;font-weight:700;color:var(--gold);margin-bottom:14px">${window._editPartner?'Edit Partner':'Add Partner'}</div>
+      <div class="field"><label class="lbl">Name *</label><input class="inp inp-sm" id="pf-name" value="${(window._editPartner?.name)||''}"></div>
+      <div class="field"><label class="lbl">Email</label><input class="inp inp-sm" id="pf-email" value="${(window._editPartner?.contact_email)||''}"></div>
+      <div class="field"><label class="lbl">Phone</label><input class="inp inp-sm" id="pf-phone" value="${(window._editPartner?.contact_phone)||''}"></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <div style="flex:1"><label class="lbl">Commission %</label><input class="inp inp-sm" type="number" id="pf-comm" value="${(window._editPartner?.default_commission)||0}" min="0" max="100"></div>
+        <div style="width:90px"><label class="lbl">Currency</label><select class="inp inp-sm" id="pf-curr">${CURRENCIES.map(c=>`<option${(window._editPartner?.currency||'EUR')===c?' selected':''}>${c}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label class="lbl">Notes</label><textarea class="inp inp-sm" id="pf-notes" rows="2">${(window._editPartner?.notes)||''}</textarea></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-gold" id="partner-save" style="flex:1">${window._editPartner?'Update':'Add Partner'}</button>
+        ${window._editPartner?'<button class="btn btn-ghost" id="partner-cancel">Cancel</button>':''}
+      </div>
+    </div>
+    <div>
+      ${S.partners.length===0?'<div class="card" style="text-align:center;padding:32px;color:var(--text2)">No partners yet</div>':''}
+      ${S.partners.map(p=>{
+        const pb=S.bookings.filter(b=>b.partner_id===p.id||b.partner_name===p.name);
+        return`<div class="card-sm" style="margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div><div style="font-size:13px;font-weight:600">${p.name}</div>
+            <div style="font-size:10px;color:var(--text2);margin-top:3px">${p.contact_email?p.contact_email+' · ':''}${p.default_commission>0?p.default_commission+'% commission':''}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">${pb.length} booking${pb.length!==1?'s':''}</div></div>
+            <div style="display:flex;gap:5px">
+              <button class="btn btn-xs btn-ghost" onclick="editPartner('${p.id}')">Edit</button>
+              <button class="btn btn-xs btn-red" onclick="deletePartner('${p.id}')">Del</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+// ── Modal ──
+function renderModal(){
+  const m=S.modal;
+  if(m.type==='export') return renderExportModal();
+  if(m.type==='confirm-delete-client') return `<div class="overlay" id="modal-overlay"><div class="modal fade-in"><div class="modal-handle"></div><div class="syne" style="font-size:18px;font-weight:700;color:var(--red);margin-bottom:12px">Delete Client</div><p style="color:var(--text2);font-size:13px;margin-bottom:16px">Type <strong>${m.name}</strong> to confirm deletion.</p><input class="inp" id="del-confirm" placeholder="Type client name"><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="del-confirm-btn" style="flex:1">Delete</button><button class="btn btn-ghost" id="del-cancel-btn" style="flex:1">Cancel</button></div></div></div>`;
+  return '';
+}
+function renderExportModal(){
+  return`<div class="overlay" id="modal-overlay"><div class="modal fade-in"><div class="modal-handle"></div><div class="syne" style="font-size:18px;font-weight:700;margin-bottom:16px">Export Report</div>
+  <div style="margin-bottom:14px"><label class="lbl">Format</label><div style="display:flex;gap:8px"><button class="btn ${S.modal.fmt==='pdf'?'btn-gold':'btn-ghost'}" onclick="S.modal.fmt='pdf';render()">PDF</button><button class="btn ${S.modal.fmt==='excel'?'btn-gold':'btn-ghost'}" onclick="S.modal.fmt='excel';render()">Excel</button></div></div>
+  <button class="btn btn-gold" id="export-go-btn" style="width:100%;padding:11px">Download</button>
+  <button class="btn btn-ghost" id="modal-close-btn" style="width:100%;margin-top:8px">Cancel</button>
+  </div></div>`;
+}
+
+// ── Auth ──
+function renderAuth(){
+  return`<div class="auth-wrap"><div class="auth-box fade-in">
+    <div class="brand-sub" style="margin-bottom:4px">Frankly Executive</div>
+    <div class="syne" style="font-size:30px;font-weight:700;color:var(--gold);margin-bottom:4px;letter-spacing:-.02em">Booking Intelligence</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:28px">Sign in to your account</div>
+    <div id="auth-err" style="display:none;background:var(--red-s);border:1px solid var(--red);color:var(--red);padding:10px 14px;border-radius:var(--r2);font-size:12px;margin-bottom:16px"></div>
+    <div class="field"><label class="lbl">Email</label><input class="inp" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <div class="field"><label class="lbl">Password</label><input class="inp" id="auth-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <button class="btn btn-gold" id="auth-btn" style="width:100%;padding:11px;margin-top:4px;font-size:13px">Sign In</button>
+  </div></div>`;
+}
+function bindAuth(){
+  const btn=el('auth-btn');if(!btn)return;
+  const go=async()=>{
+    const em=el('auth-email')?.value?.trim(),pw=el('auth-pass')?.value;
+    if(!em||!pw){showErr('Enter email and password');return;}
+    btn.textContent='Signing in…';btn.disabled=true;
+    const{error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(error){showErr(error.message);btn.textContent='Sign In';btn.disabled=false;}
+  };
+  const showErr=m=>{const e=el('auth-err');if(e){e.textContent=m;e.style.display='block';}};
+  btn.onclick=go;
+  el('auth-pass').onkeydown=e=>{if(e.key==='Enter')go();};
+}
+
+// ── Bind ──
+function bindAll(){
+  // Nav
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setState({tab:b.dataset.tab}));
+  // Theme
+  el('theme-btn')?.addEventListener('click',()=>{const t=S.theme==='dark'?'light':'dark';document.body.dataset.theme=t;S.theme=t;localStorage.setItem('fe_theme',t);render();});
+  // Signout
+  el('signout-btn')?.addEventListener('click',()=>sb.auth.signOut());
+  // Dashboard export
+  el('dash-export-btn')?.addEventListener('click',()=>setState({modal:{type:'export',fmt:'pdf'}}));
+  // Bookings filters
+  el('bk-search')?.addEventListener('input',e=>{window._bSearch=e.target.value;render();});
+  el('bk-status')?.addEventListener('change',e=>{window._bStatus=e.target.value;render();});
+  el('bk-period')?.addEventListener('change',e=>{window._bPeriod=e.target.value;render();});
+  el('bk-export')?.addEventListener('click',()=>setState({modal:{type:'export',fmt:'pdf'}}));
+  // Log form live preview
+  ['lf-value','lf-currency','lf-comm','lf-pcost'].forEach(id=>el(id)?.addEventListener('input',updateMarginPreview));
+  el('lf-partner')?.addEventListener('change',e=>{const opt=e.target.options[e.target.selectedIndex];const comm=opt.dataset.comm||0;if(el('lf-comm'))el('lf-comm').value=comm;updateMarginPreview();});
+  // Log save
+  el('lf-save')?.addEventListener('click',saveBooking);
+  el('lf-cancel')?.addEventListener('click',()=>{window._editBooking=null;setState({tab:'bookings'});});
+  // Clients
+  el('client-search')?.addEventListener('input',e=>{window._cSearch=e.target.value;render();});
+  el('client-save')?.addEventListener('click',saveClient);
+  el('client-cancel')?.addEventListener('click',()=>{window._editClient=null;render();});
+  // Partners
+  el('partner-save')?.addEventListener('click',savePartner);
+  el('partner-cancel')?.addEventListener('click',()=>{window._editPartner=null;render();});
+}
+function bindModal(){
+  el('modal-overlay')?.addEventListener('click',e=>{if(e.target===el('modal-overlay'))setState({modal:null});});
+  el('modal-close-btn')?.addEventListener('click',()=>setState({modal:null}));
+  el('export-go-btn')?.addEventListener('click',()=>{if(S.modal.fmt==='pdf')exportPDF();else exportExcel();setState({modal:null});});
+  el('del-confirm-btn')?.addEventListener('click',()=>{if(el('del-confirm')?.value===S.modal.name)confirmDeleteClient();else{showToast('Name does not match');}});
+  el('del-cancel-btn')?.addEventListener('click',()=>setState({modal:null}));
+}
+
+function updateMarginPreview(){
+  const val=+(el('lf-value')?.value||0);
+  const cur=el('lf-currency')?.value||'EUR';
+  const comm=+(el('lf-comm')?.value||0);
+  const pcost=+(el('lf-pcost')?.value||0);
+  const partnerPay=pcost>0?pcost:(comm>0?Math.round(val*comm/100*100)/100:0);
+  const net=val-partnerPay;
+  const margin=val>0?((net/val)*100).toFixed(1):0;
+  const box=el('margin-preview');
+  if(box)box.innerHTML=`
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--text2)">Gross Revenue</span><span style="font-weight:600;color:var(--gold)">${fmtCur(val,cur)}</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--text2)">Partner Cost</span><span style="font-weight:600;color:var(--red)">-${fmtCur(partnerPay,cur)}</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--border);padding-top:8px;margin-top:8px"><span style="font-weight:600">Net Profit</span><span style="font-weight:700;color:var(--green)">${fmtCur(net,cur)} <span style="font-size:10px;color:var(--text2)">(${margin}%)</span></span></div>`;
+}
+
+// ── CRUD ──
+window.editBooking=function(id){window._editBooking=S.bookings.find(b=>b.id===id);setState({tab:'log'});};
+window.deleteBooking=async function(id){if(!confirm('Delete this booking?'))return;await sb.from('bookings').delete().eq('id',id).eq('user_id',S.user.id);await loadAll();showToast('Booking deleted');};
+window.dispatch=async function(id){await sb.from('bookings').update({dispatch_status:'available'}).eq('id',id).eq('user_id',S.user.id);await loadAll();showToast('Booking dispatched to drivers');};
+window.editClient=function(id){window._editClient=S.clients.find(c=>c.id===id);render();};
+window.deleteClient=function(id,name){setState({modal:{type:'confirm-delete-client',id,name}});};
+window.editPartner=function(id){window._editPartner=S.partners.find(p=>p.id===id);render();};
+window.deletePartner=async function(id){if(!confirm('Delete this partner?'))return;await sb.from('partners').delete().eq('id',id).eq('user_id',S.user.id);await loadAll();showToast('Partner deleted');};
+
+async function saveBooking(){
+  const date=el('lf-date')?.value,customer=el('lf-customer')?.value?.trim(),from=el('lf-from')?.value?.trim(),to=el('lf-to')?.value?.trim(),value=el('lf-value')?.value;
+  if(!date||!customer||!from||!to||!value){showToast('Fill required fields');return;}
+  const comm=+(el('lf-comm')?.value||0),pcost=+(el('lf-pcost')?.value||0),val=+value;
+  const partnerCost=pcost>0?pcost:(comm>0?Math.round(val*comm/100*100)/100:0);
+  const partnerSel=el('lf-partner');
+  const partnerId=partnerSel?.value||null;
+  const partnerName=partnerId?S.partners.find(p=>p.id===partnerId)?.name||el('lf-partner')?.options[el('lf-partner').selectedIndex]?.text:null;
+  const row={user_id:S.user.id,date,customer_name:customer,from_location:from,to_location:to,car_type:el('lf-car')?.value,pax:+(el('lf-pax')?.value||1),luggage:+(el('lf-luggage')?.value||0),value:val,currency:el('lf-currency')?.value||'EUR',partner_cost:partnerCost,partner_id:partnerId||null,partner_name:partnerName||null,partner_commission:comm,status:el('lf-status')?.value||'Confirmed',notes:el('lf-notes')?.value||null,pickup_time:el('lf-time')?.value||null};
+  const btn=el('lf-save');if(btn){btn.textContent='Saving…';btn.disabled=true;}
+  let err;
+  if(window._editBooking){({error:err}=await sb.from('bookings').update(row).eq('id',window._editBooking.id).eq('user_id',S.user.id));}
+  else{({error:err}=await sb.from('bookings').insert(row));}
+  if(err){showToast('Error: '+err.message);if(btn){btn.textContent='Save Booking';btn.disabled=false;}return;}
+  window._editBooking=null;await loadAll();setState({tab:'bookings'});showToast(window._editBooking?'Booking updated':'Booking saved');
+}
+
+async function saveClient(){
+  const name=el('cf-name')?.value?.trim();if(!name){showToast('Name required');return;}
+  const row={user_id:S.user.id,name,company:el('cf-company')?.value||null,email:el('cf-email')?.value||null,phone:el('cf-phone')?.value||null,city:el('cf-city')?.value||null,country:el('cf-country')?.value||null,preferred_currency:el('cf-currency')?.value||'EUR',notes:el('cf-notes')?.value||null};
+  let err;
+  if(window._editClient){({error:err}=await sb.from('clients').update(row).eq('id',window._editClient.id));}
+  else{({error:err}=await sb.from('clients').insert(row));}
+  if(err){showToast('Error: '+err.message);return;}
+  window._editClient=null;await loadAll();showToast('Client saved');
+}
+async function confirmDeleteClient(){
+  const{error}=await sb.from('clients').delete().eq('id',S.modal.id);
+  if(error){showToast('Error: '+error.message);return;}
+  await loadAll();setState({modal:null});showToast('Client deleted');
+}
+async function savePartner(){
+  const name=el('pf-name')?.value?.trim();if(!name){showToast('Name required');return;}
+  const row={user_id:S.user.id,name,contact_email:el('pf-email')?.value||null,contact_phone:el('pf-phone')?.value||null,default_commission:+(el('pf-comm')?.value||0),currency:el('pf-curr')?.value||'EUR',notes:el('pf-notes')?.value||null};
+  let err;
+  if(window._editPartner){({error:err}=await sb.from('partners').update(row).eq('id',window._editPartner.id));}
+  else{({error:err}=await sb.from('partners').insert(row));}
+  if(err){showToast('Error: '+err.message);return;}
+  window._editPartner=null;await loadAll();showToast('Partner saved');
+}
+
+// ── Export ──
+function exportPDF(){window.print();}
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const rows=S.bookings.map(b=>({Date:b.date,Customer:b.customer_name,From:b.from_location,To:b.to_location,Vehicle:b.car_type,Pax:b.pax,Value:b.value,Currency:b.currency,'Partner Cost':b.partner_cost,'Partner':b.partner_name||'',Status:b.status}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Bookings');
+  XLSX.writeFile(wb,'Frankly-Export.xlsx');
+}
+
+// ── Init ──
+async function init(){
+  const t=localStorage.getItem('fe_theme')||'dark';
+  S.theme=t;document.body.dataset.theme=t;
+  const{data:{session}}=await sb.auth.getSession();
+  if(session?.user){S.user=session.user;await loadAll();}
+  S.loading=false;render();
+  sb.auth.onAuthStateChange(async(ev,sess)=>{
+    if(ev==='SIGNED_IN'&&sess?.user){S.user=sess.user;S.loading=true;render();await loadAll();S.loading=false;render();}
+    if(ev==='SIGNED_OUT'){S.user=null;S.bookings=[];S.clients=[];S.partners=[];render();}
+  });
+  // Realtime
+  sb.channel('bookings').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},()=>loadAll()).subscribe();
+}
+init();
+</script>
+</body>
+</html>
